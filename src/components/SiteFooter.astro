@@ -1,15 +1,10 @@
 ---
 import { siteCreator, siteSource } from "../lib/server/site";
-
-interface Props {
-	compact?: boolean;
-}
-const { compact = false } = Astro.props;
 ---
 
 {(siteCreator || siteSource) && (
-	<footer class:list={["site-footer", { compact }]}>
-		<div class:list={["content", { wrap: !compact }]}>
+	<footer class="site-footer">
+		<div class="wrap content">
 			{siteCreator && <span>{siteCreator}製作</span>}
 			{siteSource && <a href={siteSource}>開放原始碼</a>}
 		</div>
@@ -29,9 +24,6 @@ const { compact = false } = Astro.props;
 		gap: 6px 16px;
 		padding-block: 18px;
 		overflow-wrap: anywhere;
-	}
-	.compact .content {
-		padding-block: 12px 16px;
 	}
 	a {
 		margin-inline-start: auto;

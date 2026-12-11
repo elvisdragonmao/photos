@@ -1,6 +1,6 @@
 ---
 import type { Album, Person, Photo } from "../lib/catalog";
-import { albumPath, imagePath, photoPath } from "../lib/paths";
+import { imagePath, photoAnchor, photoPath } from "../lib/paths";
 import type { Catalog } from "../lib/server/catalog";
 import CopyLink from "./CopyLink.astro";
 import Icon from "./Icon.astro";
@@ -13,26 +13,34 @@ interface Props {
 	catalog: Catalog;
 	alt: string;
 	number: number;
-	back: string;
-	previous?: string;
-	next?: string;
+	gallery: {
+		href: string;
+		title: string;
+		backLabel: string;
+		position: number;
+		total: number;
+		previous?: string;
+		next?: string;
+	};
 }
-const { photo, album, people, catalog, alt, number, back, previous, next } = Astro.props;
+const { photo, album, people, catalog, alt, number, gallery } = Astro.props;
+const { previous, next } = gallery;
+const back = `${gallery.href}#${photoAnchor(photo.id)}`;
 const image = imagePath(photo, album);
 const { width, height } = photo.media.large;
 ---
 
 <photo-viewer data-back={back} data-previous={previous} data-next={next}>
 	<div class="toolbar">
-		<a class="icon-button" href={back} aria-label="返回活動相簿">
+		<a class="icon-button" href={back} aria-label={gallery.backLabel}>
 			<Icon name="back" />
 		</a>
 		<div class="context">
-			<a class="event" href={albumPath(album)}>
-				{album.title}
+			<a class="gallery-title" href={gallery.href}>
+				{gallery.title}
 			</a>
 			<span class="counter">
-				{number}/{album.photoIds.length}
+				{gallery.position}/{gallery.total}
 			</span>
 		</div>
 		<div class="actions">
@@ -122,7 +130,7 @@ const { width, height } = photo.media.large;
 		align-items: center;
 		gap: var(--toolbar-gap);
 	}
-	.event {
+	.gallery-title {
 		min-width: 0;
 		font-size: 0.88rem;
 		font-weight: 650;

@@ -1,5 +1,5 @@
 x-photos: &photos
-  image: ${PHOTOS_IMAGE:-photos:1.0.0}
+  image: ${PHOTOS_IMAGE:-photos:1.0.1}
   pull_policy: never
   init: true
   user: "${PHOTOS_UID:-1000}:${PHOTOS_GID:-1000}"

@@ -48,5 +48,5 @@ const description = `${title}，包含${albums
 	<PageHeading title={person.name || title} hideTitle={!person.name} {count}>
 		<PersonAvatar slot="avatar" {person} size={72} priority />
 	</PageHeading>
-	<PhotoGrid ids={person.photoIds} {catalog} />
+	<PhotoGrid ids={person.photoIds} {catalog} personId={person.id} />
 </SiteLayout>

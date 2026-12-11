@@ -59,10 +59,5 @@ jobs:
         run: |
           cd release
           sha256sum *.tar.gz > SHA256SUMS
-          cat > notes.md <<'EOF'
-          - 可自架的 Immich 活動與人物相簿，支援可設定的站名、照片授權與署名。
-          - Docker 映像提供 Linux `amd64` 與 `arm64` 版本，可直接用 `docker load -i` 載入。
-          - 在同版本原始碼中可找到 Docker Compose 與 Immich 同步範例。
-          EOF
           gh release create "$GITHUB_REF_NAME" *.tar.gz SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag

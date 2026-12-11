@@ -7,7 +7,6 @@ import { photoLicense } from "../lib/server/photo-license";
 import Icon from "./Icon.astro";
 import LicenseCredit from "./LicenseCredit.astro";
 import PersonAvatar from "./PersonAvatar.astro";
-import SiteFooter from "./SiteFooter.astro";
 
 interface Props {
 	photo: Photo;
@@ -97,12 +96,9 @@ const details = [
 	</section>
 	{license && (
 		<div class="license">
-			<LicenseCredit {license} />
+			<LicenseCredit {license} showCredit={false} />
 		</div>
 	)}
-	<div class="footer">
-		<SiteFooter compact />
-	</div>
 </aside>
 <style>
 	.photo-details {
@@ -143,9 +139,6 @@ const details = [
 	}
 	.license {
 		border-bottom: 0;
-	}
-	.footer {
-		padding-inline: 18px;
 	}
 	ul {
 		display: grid;
@@ -243,10 +236,6 @@ const details = [
 		}
 		section {
 			order: 2;
-		}
-		.footer {
-			order: 3;
-			padding-inline: 15px;
 		}
 		.license {
 			order: 1;

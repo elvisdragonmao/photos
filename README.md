@@ -26,7 +26,7 @@ node --env-file=.env node_modules/astro/bin/astro.mjs dev
 | `PHOTO_LICENSE_NAME`、`PHOTO_LICENSE_URL` | 照片授權的顯示名稱與條款網址，兩項一起設定。兩項皆留空時隱藏授權區。                                                           |
 | `PHOTO_LICENSE_NOTE`                      | 授權旁的簡短補充文字。                                                                                                         |
 | `PHOTO_LICENSE_MARKER`                    | 若設定，只對 Immich 相簿描述中含有此文字的相簿顯示授權。比對不分大小寫。留空時，已設定的授權會套用至所有公開相簿。             |
-| `PHOTO_PHOTOGRAPHER`、`PHOTO_CREDIT_TEXT` | 攝影者姓名與署名文字，同步用於照片頁和搜尋中繼資料。署名文字可省略，網站會使用攝影者姓名產生。                                 |
+| `PHOTO_PHOTOGRAPHER`、`PHOTO_CREDIT_TEXT` | 攝影者姓名與相簿署名，亦納入照片的搜尋中繼資料。署名文字可省略，網站會使用攝影者姓名產生。                                     |
 | `UMAMI_SCRIPT_URL`、`UMAMI_WEBSITE_ID`    | Umami 的完整腳本網址與網站 UUID。兩項與 `SITE_URL` 皆已設定時才載入追蹤。                                                      |
 
 若只要對相簿描述含有 `CC BY 4.0` 的相簿顯示同名授權，可使用以下設定。
@@ -64,7 +64,7 @@ public: true
 從 GitHub Releases 下載同一版本的原始碼與 Docker 映像。Intel 或 AMD 主機選 `linux-amd64`，ARM 主機選 `linux-arm64`。可用一同發布的 `SHA256SUMS` 檢查下載檔案。解開原始碼後，將映像載入 Docker 並準備設定檔。
 
 ```sh
-docker load -i /path/to/photos-v1.0.0-linux-amd64.tar.gz
+docker load -i /path/to/photos-v1.0.1-linux-amd64.tar.gz
 cp .env.example .env
 ```
 
@@ -81,7 +81,7 @@ docker compose up -d photos
 bash deploy/docker-sync.sh immich_postgres YOUR_LIBRARY_UUID
 ```
 
-若網站與 Immich 部署在不同主機，可把同步產生的 `PHOTOS_DATA_DIR` 傳到網站主機，並維持其目錄結構。也可從原始碼建置映像，以 `docker build -t photos:1.0.0 .` 取代下載步驟。
+若網站與 Immich 部署在不同主機，可把同步產生的 `PHOTOS_DATA_DIR` 傳到網站主機，並維持其目錄結構。也可從原始碼建置映像，以 `docker build -t photos:1.0.1 .` 取代下載步驟。
 
 ### Node.js 與 systemd
 

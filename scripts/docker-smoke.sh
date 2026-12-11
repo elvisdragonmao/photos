@@ -15,8 +15,9 @@ cleanup() {
 trap cleanup EXIT
 
 cp "$(dirname -- "${BASH_SOURCE[0]}")/../compose.yaml" "$directory/compose.yaml"
-mkdir -p "$directory/data" "$directory/photos/Public" "$directory/photos/Private" "$directory/thumbs"
+mkdir -p "$directory/data" "$directory/photos/Public" "$directory/photos/Private" "$directory/photos/Second" "$directory/thumbs"
 printf 'public: true\n' > "$directory/photos/Public/.albumprops"
+printf 'public: true\n' > "$directory/photos/Second/.albumprops"
 cat > "$directory/.env" <<ENV
 PHOTOS_IMAGE=$image
 PHOTOS_UID=$(id -u)
@@ -32,9 +33,10 @@ ENV
 docker run --rm -i --user "$(id -u):$(id -g)" -v "$directory/thumbs:/thumbs" "$image" node --input-type=module > "$directory/export.json" <<'JS'
 import sharp from 'sharp';
 await sharp({ create: { width: 64, height: 48, channels: 3, background: '#67a' } }).webp().toFile('/thumbs/preview.webp');
-const rows = ['Public', 'Private'].map((name, index) => {
-	const id = '00000000-0000-4000-8000-00000000000' + (index + 2);
-	const photoId = '00000000-0000-4000-8000-00000000000' + (index + 4);
+const uuid = suffix => '00000000-0000-4000-8000-00000000000' + suffix;
+const rows = [['Public', 2, 4], ['Private', 3, 5], ['Second', 6, 7], ['Public', 2, 8]].map(([name, albumSuffix, photoSuffix]) => {
+	const id = uuid(albumSuffix);
+	const photoId = uuid(photoSuffix);
 	const date = '2026-12-01T10:00:00.000Z';
 	return {
 		album: { id, name, description: '', coverId: photoId, modifiedAt: date },
@@ -44,7 +46,11 @@ const rows = ['Public', 'Private'].map((name, index) => {
 		}
 	};
 });
-console.log(JSON.stringify({ albums: rows.map(row => row.album), photos: rows.map(row => row.photo), faces: [] }));
+const albums = [...new Map(rows.map(row => [row.album.id, row.album])).values()];
+const faces = [rows[0], rows[2]].map(({ photo }) => ({
+	id: uuid(9), name: 'Example', photoId: photo.id, width: 64, height: 48, left: 12, top: 8, right: 32, bottom: 28
+}));
+console.log(JSON.stringify({ albums, photos: rows.map(row => row.photo), faces }));
 JS
 
 docker_compose run --rm -T sync < "$directory/export.json"
@@ -56,3 +62,13 @@ grep -q '/events/public/' "$directory/home.html"
 curl -fsS "$origin/images/00000000-0000-4000-8000-000000000004/480/public-sample.webp" -o "$directory/image.webp"
 test -s "$directory/image.webp"
 test "$(curl -sS -o /dev/null -w '%{http_code}' "$origin/events/private/")" = 404
+
+person=00000000-0000-4000-8000-000000000009
+public_photo=/photos/public-sample-00000000-0000-4000-8000-000000000004/
+second_photo=/photos/second-sample-00000000-0000-4000-8000-000000000007/
+curl -fsS "$origin/people/example-$person/" -o "$directory/person.html"
+grep -Fq "href=\"$second_photo?person=$person\"" "$directory/person.html"
+curl -fsS "$origin$second_photo?person=$person" -o "$directory/viewer.html"
+grep -Fq "data-next=\"$public_photo?person=$person\"" "$directory/viewer.html"
+curl -fsS "$origin$public_photo" -o "$directory/album-viewer.html"
+grep -Fq 'data-next="/photos/public-sample-00000000-0000-4000-8000-000000000008/"' "$directory/album-viewer.html"

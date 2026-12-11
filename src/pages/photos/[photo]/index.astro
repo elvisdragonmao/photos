@@ -1,7 +1,7 @@
 ---
 import PhotoViewer from "../../../components/PhotoViewer.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
-import { albumPath, getAlbum, imagePath, photoAnchor, photoPath, routeId } from "../../../lib/paths";
+import { albumPath, getAlbum, imagePath, personPath, photoPath, routeId } from "../../../lib/paths";
 import { photoAlt, photoDate } from "../../../lib/photo-info";
 import { getCatalog } from "../../../lib/server/catalog";
 import { photoLicense } from "../../../lib/server/photo-license";
@@ -13,7 +13,9 @@ if (!photo) return Astro.rewrite("/404/");
 const album = getAlbum(catalog, photo);
 const license = photoLicense(album);
 const path = photoPath(photo, album);
-if (Astro.url.pathname !== path) return Astro.redirect(path, 301);
+const sourcePerson = catalog.personById.get(Astro.url.searchParams.get("person") ?? "");
+const person = sourcePerson?.photoIds.includes(photo.id) ? sourcePerson : undefined;
+if (Astro.url.pathname !== path) return Astro.redirect(photoPath(photo, album, person?.id), 301);
 
 const people = photo.personIds.map(id => catalog.personById.get(id)!);
 const date = photoDate(photo);
@@ -23,10 +25,21 @@ const number = album.photoIds.indexOf(photo.id) + 1;
 const peopleNames = people.map(person => person.name).filter(Boolean);
 const title = peopleNames.length ? `${album.title} · ${peopleNames.join("、")} · 照片 ${number}` : `${album.title} · 照片 ${number}`;
 const description = `${alt}。拍攝日期 ${date}。`;
-const albumPage = `${albumPath(album)}#${photoAnchor(photo.id)}`;
-const previous = catalog.photoById.get(album.photoIds[number - 2]);
-const next = catalog.photoById.get(album.photoIds[number]);
-const linkedPath = (entry: typeof photo | undefined) => entry && photoPath(entry, getAlbum(catalog, entry));
+const galleryIds = person?.photoIds ?? album.photoIds;
+const position = person ? galleryIds.indexOf(photo.id) + 1 : number;
+const linkedPath = (id: string) => {
+	const entry = catalog.photoById.get(id);
+	return entry && photoPath(entry, getAlbum(catalog, entry), person?.id);
+};
+const gallery = {
+	href: person ? personPath(person) : albumPath(album),
+	title: person ? person.name || "人物照片" : album.title,
+	backLabel: person ? "返回人物照片" : "返回活動相簿",
+	position,
+	total: galleryIds.length,
+	previous: linkedPath(galleryIds[position - 2]),
+	next: linkedPath(galleryIds[position])
+};
 ---
 
 <SiteLayout
@@ -55,5 +68,5 @@ const linkedPath = (entry: typeof photo | undefined) => entry && photoPath(entry
 	}}
 >
 	<h1 class="sr-only">{title}</h1>
-	<PhotoViewer {photo} {album} {people} {catalog} {alt} {number} back={albumPage} previous={linkedPath(previous)} next={linkedPath(next)} />
+	<PhotoViewer {photo} {album} {people} {catalog} {alt} {number} {gallery} />
 </SiteLayout>

@@ -9,9 +9,10 @@ interface Props {
 	ids: string[];
 	catalog: Catalog;
 	album?: Album;
+	personId?: string;
 	priority?: boolean;
 }
-const { ids, catalog, album, priority = true } = Astro.props;
+const { ids, catalog, album, personId, priority = true } = Astro.props;
 ---
 
 <photo-grid>
@@ -24,7 +25,7 @@ const { ids, catalog, album, priority = true } = Astro.props;
 			const { width, height } = photo.media.large;
 			return (
 				<li id={photoAnchor(id)} data-ratio={width / height} style={`--ratio:${width}/${height}`}>
-					<a href={photoPath(photo, primaryAlbum)} aria-label={`查看照片 ${index + 1}，${alt}`} data-photo={id}>
+					<a href={photoPath(photo, primaryAlbum, personId)} aria-label={`查看照片 ${index + 1}，${alt}`} data-photo={id}>
 						<PhotoImage {photo} album={primaryAlbum} {alt} sizes="(max-width: 630px) 57vw, (max-width: 960px) 36vw, 410px" priority={priority && index === 0} />
 					</a>
 				</li>

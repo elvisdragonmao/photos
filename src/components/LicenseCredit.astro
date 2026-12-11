@@ -3,8 +3,9 @@ import type { PhotoLicense } from "../lib/server/photo-license";
 
 interface Props {
 	license: PhotoLicense;
+	showCredit?: boolean;
 }
-const { license } = Astro.props;
+const { license, showCredit = true } = Astro.props;
 ---
 
 <div class="credit">
@@ -22,7 +23,7 @@ const { license } = Astro.props;
 			{license.note && ` · ${license.note}`}
 		</div>
 	</div>
-	{license.creditText && <div>{license.creditText}</div>}
+	{showCredit && license.creditText && <div>{license.creditText}</div>}
 </div>
 <style>
 	.credit {

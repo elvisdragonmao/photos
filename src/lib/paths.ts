@@ -13,7 +13,10 @@ export function routeId(value: string | undefined) {
 export const albumKey = (album: Album) => album.urlKey ?? (slugify(album.title) || album.id);
 export const albumPath = (album: Album) => `/events/${encodeURIComponent(albumKey(album))}/`;
 export const personPath = (person: Person) => `/people/${segment(person.name, person.id)}/`;
-export const photoPath = (photo: Photo, album: Album) => `/photos/${segment(`${album.title}-${photo.slug}`, photo.id)}/`;
+export function photoPath(photo: Photo, album: Album, personId?: string) {
+	const path = `/photos/${segment(`${album.title}-${photo.slug}`, photo.id)}/`;
+	return personId ? `${path}?person=${encodeURIComponent(personId)}` : path;
+}
 
 const sizes = { small: "480", medium: "960", large: "1600" };
 export const imageName = (photo: Photo, album: Album) => `${slugify(album.title) || "photo"}-${photo.slug}`;
