@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import sharp, { type Sharp } from "sharp";
@@ -12,15 +13,15 @@ type ImmichPhoto = { id: string; filename: string; sourcePath: string; albumIds:
 type Face = { id: string; name: string; photoId: string; width: number; height: number; left: number; top: number; right: number; bottom: number };
 type Export = { albums: ImmichAlbum[]; photos: ImmichPhoto[]; faces: Face[] };
 
-const libraryId = process.env.IMMICH_LIBRARY_ID;
-if (!isUuid(libraryId)) throw new Error("IMMICH_LIBRARY_ID must be set to the source library UUID.");
-
 const thumbsDir = resolve(process.env.IMMICH_THUMBS_DIR || "/srv/immich-upload/thumbs");
 const dataDir = resolve(process.env.PHOTOS_DATA_DIR || ".cache/photos");
 const mediaDir = join(dataDir, "media");
-const sql = await readFile(new URL("./immich-catalog.sql", import.meta.url), "utf8");
-const exported = JSON.parse(
-	execFileSync(
+async function exportCatalog() {
+	const libraryId = process.env.IMMICH_LIBRARY_ID;
+	if (!isUuid(libraryId)) throw new Error("IMMICH_LIBRARY_ID must be set to the source library UUID.");
+	if (process.argv.includes("--catalog-stdin")) return readFileSync(0, "utf8");
+	const sql = await readFile(new URL("./immich-catalog.sql", import.meta.url), "utf8");
+	return execFileSync(
 		"docker",
 		[
 			"exec",
@@ -33,8 +34,9 @@ const exported = JSON.parse(
 			libraryId
 		],
 		{ input: sql, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }
-	)
-) as Export;
+	);
+}
+const exported = JSON.parse(await exportCatalog()) as Export;
 
 const photosDir = process.env.IMMICH_PHOTOS_DIR;
 const importPath = process.env.IMMICH_IMPORT_PATH || "/mnt/photos";

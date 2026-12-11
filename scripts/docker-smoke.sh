@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+image=${1:?Usage: bash scripts/docker-smoke.sh IMAGE}
+directory=$(mktemp -d)
+project="photos-smoke-${directory##*.}"
+project=${project,,}
+docker_compose() {
+	docker compose --env-file "$directory/.env" -p "$project" -f "$directory/compose.yaml" "$@"
+}
+cleanup() {
+	docker_compose down --remove-orphans || true
+	rm -rf "$directory"
+}
+trap cleanup EXIT
+
+cp "$(dirname -- "${BASH_SOURCE[0]}")/../compose.yaml" "$directory/compose.yaml"
+mkdir -p "$directory/data" "$directory/photos/Public" "$directory/photos/Private" "$directory/thumbs"
+printf 'public: true\n' > "$directory/photos/Public/.albumprops"
+cat > "$directory/.env" <<ENV
+PHOTOS_IMAGE=$image
+PHOTOS_UID=$(id -u)
+PHOTOS_GID=$(id -g)
+PHOTOS_HTTP_PORT=0
+PHOTOS_DATA_DIR=./data
+IMMICH_PHOTOS_DIR=./photos
+IMMICH_THUMBS_DIR=./thumbs
+IMMICH_LIBRARY_ID=00000000-0000-4000-8000-000000000001
+SITE_NAME=Docker Smoke Test
+ENV
+
+docker run --rm -i --user "$(id -u):$(id -g)" -v "$directory/thumbs:/thumbs" "$image" node --input-type=module > "$directory/export.json" <<'JS'
+import sharp from 'sharp';
+await sharp({ create: { width: 64, height: 48, channels: 3, background: '#67a' } }).webp().toFile('/thumbs/preview.webp');
+const rows = ['Public', 'Private'].map((name, index) => {
+	const id = '00000000-0000-4000-8000-00000000000' + (index + 2);
+	const photoId = '00000000-0000-4000-8000-00000000000' + (index + 4);
+	const date = '2026-12-01T10:00:00.000Z';
+	return {
+		album: { id, name, description: '', coverId: photoId, modifiedAt: date },
+		photo: {
+			id: photoId, filename: 'sample.webp', sourcePath: '/mnt/photos/' + name + '/sample.webp',
+			albumIds: [id], capturedAt: date, modifiedAt: date, preview: '/data/thumbs/preview.webp', metadata: {}
+		}
+	};
+});
+console.log(JSON.stringify({ albums: rows.map(row => row.album), photos: rows.map(row => row.photo), faces: [] }));
+JS
+
+docker_compose run --rm -T sync < "$directory/export.json"
+docker_compose up -d --wait --wait-timeout 60 photos
+origin="http://$(docker_compose port photos 4327)"
+curl -fsS "$origin/" -o "$directory/home.html"
+grep -q '<title>Docker Smoke Test</title>' "$directory/home.html"
+grep -q '/events/public/' "$directory/home.html"
+curl -fsS "$origin/images/00000000-0000-4000-8000-000000000004/480/public-sample.webp" -o "$directory/image.webp"
+test -s "$directory/image.webp"
+test "$(curl -sS -o /dev/null -w '%{http_code}' "$origin/events/private/")" = 404

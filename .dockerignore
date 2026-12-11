@@ -1,0 +1,15 @@
+**
+!LICENSE
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!astro.config.mjs
+!tsconfig.json
+!src/
+!src/**
+!public/
+!public/**
+!scripts/
+!scripts/album-publication.ts
+!scripts/immich-catalog.sql
+!scripts/sync-immich.ts

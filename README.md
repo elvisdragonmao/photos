@@ -59,6 +59,32 @@ public: true
 
 ## 部署到私人伺服器
 
+### Docker Compose
+
+從 GitHub Releases 下載同一版本的原始碼與 Docker 映像。Intel 或 AMD 主機選 `linux-amd64`，ARM 主機選 `linux-arm64`。可用一同發布的 `SHA256SUMS` 檢查下載檔案。解開原始碼後，將映像載入 Docker 並準備設定檔。
+
+```sh
+docker load -i /path/to/photos-v1.0.0-linux-amd64.tar.gz
+cp .env.example .env
+```
+
+將 `.env` 裡的 `PHOTOS_DATA_DIR` 改成要存放相簿資料的主機目錄，例如 `./data`，並建立該目錄。網站容器以唯讀方式掛載它，同步容器則寫入同一份資料。若目錄由不同帳號管理，可設定 `PHOTOS_UID` 和 `PHOTOS_GID`。網站預設綁在 `127.0.0.1:4327`，可用 `PHOTOS_HTTP_PORT` 調整主機連接埠。
+
+```sh
+mkdir -p ./data
+docker compose up -d photos
+```
+
+若要同步 Immich，在 Immich 主機填好 `IMMICH_PHOTOS_DIR`、`IMMICH_THUMBS_DIR` 和 `IMMICH_IMPORT_PATH`，再給腳本 PostgreSQL 容器名稱和外部相片庫 UUID。腳本會在主機向 Immich 的 PostgreSQL 執行唯讀查詢，並把結果傳給一次性同步容器。可用 cron 定期執行下列命令。
+
+```sh
+bash deploy/docker-sync.sh immich_postgres YOUR_LIBRARY_UUID
+```
+
+若網站與 Immich 部署在不同主機，可把同步產生的 `PHOTOS_DATA_DIR` 傳到網站主機，並維持其目錄結構。也可從原始碼建置映像，以 `docker build -t photos:1.0.0 .` 取代下載步驟。
+
+### Node.js 與 systemd
+
 網站可用 Node.js 常駐執行。可以和 Immich 放在同一台主機，也可以分開部署，讓網站讀取同步主機產生的 `PHOTOS_DATA_DIR`。
 
 ```sh

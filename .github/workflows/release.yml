@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]*"]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  docker:
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and test the container
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          test "$GITHUB_REF_NAME" = "v$version"
+          image="photos:$version"
+          docker build --platform "linux/$ARCH" --tag "$image" .
+          bash scripts/docker-smoke.sh "$image"
+          mkdir release
+          docker save "$image" | gzip -1 > "release/photos-$GITHUB_REF_NAME-linux-$ARCH.tar.gz"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: docker-${{ matrix.arch }}
+          path: release/*.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: docker
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: docker-*
+          path: release
+          merge-multiple: true
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd release
+          sha256sum *.tar.gz > SHA256SUMS
+          cat > notes.md <<'EOF'
+          - 可自架的 Immich 活動與人物相簿，支援可設定的站名、照片授權與署名。
+          - Docker 映像提供 Linux `amd64` 與 `arm64` 版本，可直接用 `docker load -i` 載入。
+          - 在同版本原始碼中可找到 Docker Compose 與 Immich 同步範例。
+          EOF
+          gh release create "$GITHUB_REF_NAME" *.tar.gz SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
