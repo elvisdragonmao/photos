@@ -1,22 +1,28 @@
 ---
+import AlbumGrid from "../components/AlbumGrid.astro";
+import PageHeading from "../components/PageHeading.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { imagePath, siteName } from "../lib/paths";
 import { getCatalog } from "../lib/server/catalog";
+import { absolute, pageTitle } from "../lib/server/site";
 
-const { albums } = await getCatalog();
+const catalog = await getCatalog();
+const { albums, photos } = catalog;
+const featured = albums[0];
+const cover = featured && catalog.photoById.get(featured.coverId);
+const image = cover && imagePath(cover, featured);
+const count = `${albums.length} 場活動 · ${photos.length} 張照片`;
 ---
 
-<!doctype html>
-<html lang="zh-Hant">
-	<head>
-		<meta charset="utf-8" />
-		<title>活動相簿</title>
-		<meta name="robots" content="noindex" />
-	</head>
-	<body>
-		<h1>活動相簿</h1>
-		<ul>
-			{albums.map(album => (
-				<li>{album.title}</li>
-			))}
-		</ul>
-	</body>
-</html>
+<SiteLayout
+	title={pageTitle()}
+	description={`瀏覽${siteName}的活動攝影與人物相片。共 ${count}。`}
+	path="/"
+	{image}
+	imageAlt={featured?.title}
+	schema={{ "@type": "WebSite", name: siteName, image: image && absolute(image) }}
+	indexable={albums.length > 0}
+>
+	<PageHeading title="活動相簿" {count} />
+	{albums.length ? <AlbumGrid {catalog} {albums} feature /> : <p>目前沒有相簿。</p>}
+</SiteLayout>

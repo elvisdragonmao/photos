@@ -1,0 +1,109 @@
+---
+import SearchField from "./SearchField.astro";
+
+const current = Astro.url.pathname;
+const albums = current === "/" || current.startsWith("/events/") || current.startsWith("/photos/");
+const people = current.startsWith("/people/");
+---
+
+<header class="site-header">
+	<div class="wrap bar">
+		<a class="mark" href="/" aria-label="伊甸的相簿首頁">
+			EM<span>/</span>PHOTOS
+		</a>
+		<nav aria-label="主選單">
+			<a href="/" aria-current={albums ? "true" : undefined}>
+				活動
+			</a>
+			<a href="/people/" aria-current={people ? "true" : undefined}>
+				人物
+			</a>
+		</nav>
+		<div class="desktop-search">
+			<SearchField compact />
+		</div>
+		<a class="mobile-search" href="/search/" aria-label="搜尋活動或人物" aria-current={current === "/search/" ? "page" : undefined}>
+			<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+				<circle cx="10.5" cy="10.5" r="6.25" />
+				<path d="m15 15 5 5" />
+			</svg>
+		</a>
+	</div>
+</header>
+<style>
+	.site-header {
+		border-bottom: 1px solid var(--line);
+	}
+	.bar {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		align-items: center;
+		min-height: 72px;
+		gap: 20px;
+	}
+	.mark {
+		justify-self: start;
+		white-space: nowrap;
+		font-size: 1.12rem;
+		font-weight: 800;
+		letter-spacing: -0.055em;
+		text-decoration: none;
+	}
+	.mark span {
+		color: var(--accent);
+		display: inline-block;
+		margin-inline: 0.24em;
+	}
+	nav {
+		display: flex;
+		gap: clamp(16px, 3.3vw, 44px);
+		align-self: stretch;
+	}
+	nav a {
+		display: grid;
+		align-items: center;
+		min-height: 48px;
+		text-decoration: none;
+		font-size: 0.96rem;
+		font-weight: 650;
+		padding-inline: 2px;
+		position: relative;
+	}
+	nav a[aria-current]::after {
+		content: "";
+		height: 2px;
+		background: var(--accent);
+		position: absolute;
+		inset: auto 0 -1px;
+	}
+	nav a:hover,
+	.mobile-search:hover {
+		color: var(--accent);
+	}
+	.desktop-search {
+		justify-self: end;
+		width: min(100%, 224px);
+	}
+	.mobile-search {
+		display: none;
+	}
+	@media (max-width: 650px) {
+		.bar {
+			grid-template-columns: 1fr auto auto;
+			min-height: 58px;
+			gap: 12px;
+		}
+		.desktop-search {
+			display: none;
+		}
+		.mobile-search {
+			display: grid;
+			place-content: center;
+			width: 36px;
+			height: 44px;
+		}
+		nav a {
+			font-size: 0.91rem;
+		}
+	}
+</style>

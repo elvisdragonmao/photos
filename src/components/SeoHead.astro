@@ -1,0 +1,35 @@
+---
+import { absolute, publicOrigin } from "../lib/server/site";
+import { siteName } from "../lib/paths";
+
+interface Props {
+	title: string;
+	description: string;
+	path: string;
+	image?: string;
+	imageAlt?: string;
+	schema?: Record<string, unknown>;
+	indexable?: boolean;
+}
+
+const { title, description, path, image, imageAlt, schema, indexable = true } = Astro.props;
+const canonical = absolute(path);
+const socialImage = image && absolute(image);
+const robots = indexable && publicOrigin ? "index, follow, max-image-preview:large" : "noindex, follow";
+const jsonLd = schema && canonical && JSON.stringify({ "@context": "https://schema.org", url: canonical, ...schema }).replaceAll("<", "\\u003c");
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+<meta name="robots" content={robots} />
+{canonical && <link rel="canonical" href={canonical} />}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={siteName} />
+<meta property="og:locale" content="zh_TW" />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{canonical && <meta property="og:url" content={canonical} />}
+{socialImage && <meta property="og:image" content={socialImage} />}
+{socialImage && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+<meta name="twitter:card" content={socialImage ? "summary_large_image" : "summary"} />
+{jsonLd && indexable && <script type="application/ld+json" set:html={jsonLd} />}

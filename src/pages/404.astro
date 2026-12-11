@@ -1,0 +1,12 @@
+---
+import PageHeading from "../components/PageHeading.astro";
+import SiteLayout from "../layouts/SiteLayout.astro";
+import { pageTitle } from "../lib/server/site";
+
+Astro.response.status = 404;
+---
+
+<SiteLayout title={pageTitle("找不到頁面")} description="找不到這個頁面。" path="/404/" indexable={false}>
+	<PageHeading title="找不到頁面" />
+	<a href="/">回到活動相簿</a>
+</SiteLayout>

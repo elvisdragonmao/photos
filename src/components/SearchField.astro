@@ -1,0 +1,59 @@
+---
+interface Props {
+	query?: string;
+	compact?: boolean;
+}
+const { query = "", compact = false } = Astro.props;
+---
+
+<form action="/search/" method="get" class:list={["search", { compact }]} role="search">
+	<label class="sr-only" for={compact ? "header-query" : "page-query"}>
+		搜尋活動或人物
+	</label>
+	<input id={compact ? "header-query" : "page-query"} name="q" type="search" placeholder="搜尋活動或人物" value={query} maxlength="100" enterkeyhint="search" required />
+	<button aria-label="搜尋">
+		<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true">
+			<circle cx="10.5" cy="10.5" r="6.25" />
+			<path d="m15 15 5 5" />
+		</svg>
+	</button>
+</form>
+<style>
+	.search {
+		display: flex;
+		align-items: stretch;
+		background: transparent;
+		border: 1px solid var(--line);
+		max-width: 440px;
+		min-height: 48px;
+	}
+	input {
+		width: 100%;
+		min-width: 0;
+		padding: 9px 2px 9px 12px;
+		background: transparent;
+		color: inherit;
+		border: 0;
+		font-size: 16px;
+	}
+	input::placeholder {
+		color: var(--secondary);
+	}
+	button {
+		display: grid;
+		place-items: center;
+		background: none;
+		color: var(--ink);
+		border: 0;
+		padding: 0 12px;
+	}
+	button:hover {
+		color: var(--accent);
+	}
+	.compact {
+		min-height: 40px;
+	}
+	.compact input {
+		font-size: 0.84rem;
+	}
+</style>

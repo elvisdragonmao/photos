@@ -1,0 +1,51 @@
+---
+interface Props {
+	title: string;
+	count?: string;
+	date?: string;
+}
+const { title, count, date } = Astro.props;
+---
+
+<header class="page-heading">
+	{date && <time datetime={date}>{date.replaceAll("-", ".")}</time>}
+	<div class="row">
+		<h1>{title}</h1>
+		{count && <span class="count">{count}</span>}
+	</div>
+	<slot />
+</header>
+<style>
+	.page-heading {
+		padding-block: clamp(32px, 6vw, 76px) 22px;
+		border-bottom: 1px solid var(--ink);
+		margin-bottom: clamp(18px, 2.8vw, 34px);
+	}
+	.row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 10px 28px;
+		justify-content: space-between;
+	}
+	h1 {
+		font-size: clamp(2.55rem, 7vw, 6.2rem);
+		font-weight: 800;
+		line-height: 0.99;
+		letter-spacing: -0.065em;
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+	time {
+		display: block;
+		width: fit-content;
+		font: 700 0.85rem var(--mono);
+		color: var(--accent);
+		margin-bottom: 13px;
+	}
+	.count {
+		font-size: 0.92rem;
+		color: var(--secondary);
+		font-variant-numeric: tabular-nums;
+	}
+</style>

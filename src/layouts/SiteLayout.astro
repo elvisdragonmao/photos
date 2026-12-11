@@ -1,0 +1,43 @@
+---
+import SeoHead from "../components/SeoHead.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import "../styles/global.css";
+
+type Props = Parameters<typeof SeoHead>[0];
+---
+
+<!doctype html>
+<html lang="zh-Hant">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="theme-color" content="#f8f7f3" />
+		<SeoHead {...Astro.props} />
+	</head>
+	<body>
+		<a class="skip" href="#main">
+			跳至內容
+		</a>
+		<SiteHeader />
+		<main id="main" class="wrap">
+			<slot />
+		</main>
+	</body>
+</html>
+<style>
+	main {
+		padding-bottom: clamp(52px, 10vw, 110px);
+	}
+	.skip {
+		position: absolute;
+		top: 12px;
+		left: 12px;
+		transform: translateY(-200%);
+		background: var(--paper);
+		padding: 10px;
+		z-index: 2;
+	}
+	.skip:focus {
+		transform: none;
+	}
+</style>

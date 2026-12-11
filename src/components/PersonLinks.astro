@@ -1,0 +1,40 @@
+---
+import type { Person } from "../lib/catalog";
+import { personPath } from "../lib/paths";
+
+interface Props {
+	people: Person[];
+}
+const { people } = Astro.props;
+---
+
+{people.length > 0 && (
+	<ul aria-label="照片人物">
+		{people.map(person => (
+			<li>
+				<a href={personPath(person)}>{person.name}</a>
+			</li>
+		))}
+	</ul>
+)}
+<style>
+	ul {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	a {
+		display: block;
+		text-decoration: none;
+		padding: 6px 11px;
+		border: 1px solid var(--line);
+		font-size: 0.9rem;
+	}
+	a:hover {
+		color: var(--accent);
+		border-color: var(--accent);
+	}
+</style>

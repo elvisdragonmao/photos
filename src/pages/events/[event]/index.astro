@@ -1,0 +1,79 @@
+---
+import Breadcrumbs from "../../../components/Breadcrumbs.astro";
+import PageHeading from "../../../components/PageHeading.astro";
+import Pagination from "../../../components/Pagination.astro";
+import PersonLinks from "../../../components/PersonLinks.astro";
+import PhotoGrid from "../../../components/PhotoGrid.astro";
+import SiteLayout from "../../../layouts/SiteLayout.astro";
+import { albumPath, getAlbum, imagePath, pageOf, pagePath, routeId } from "../../../lib/paths";
+import { getCatalog } from "../../../lib/server/catalog";
+import { absolute, pageTitle } from "../../../lib/server/site";
+
+const catalog = await getCatalog();
+const album = catalog.albumById.get(routeId(Astro.params.event) ?? "");
+if (!album) return Astro.rewrite("/404/");
+const path = albumPath(album);
+const result = pageOf(album.photoIds, Astro.url.searchParams.get("page"));
+if (!result.valid) return Astro.rewrite("/404/");
+const canonical = pagePath(path, result.page);
+if (Astro.url.pathname + Astro.url.search !== canonical) return Astro.redirect(canonical, 301);
+
+const cover = catalog.photoById.get(album.coverId)!;
+const image = imagePath(cover, getAlbum(catalog, cover));
+const peopleIds = new Set(album.photoIds.flatMap(id => catalog.photoById.get(id)!.personIds));
+const people = catalog.people.filter(person => peopleIds.has(person.id));
+const count = `${album.photoIds.length} 張照片`;
+const detail = album.description.split("\n").find(line => line.trim());
+const description = [detail, `${album.date}，${album.title}活動相簿，共 ${count}。`].filter(Boolean).join(" ").slice(0, 180);
+---
+
+<SiteLayout
+	title={pageTitle(album.title, result.page)}
+	{description}
+	path={canonical}
+	{image}
+	imageAlt={album.title}
+	schema={{ "@type": "CollectionPage", name: album.title, description, primaryImageOfPage: absolute(image), dateModified: album.modifiedAt }}
+>
+	<Breadcrumbs items={[{ label: "活動", href: "/" }, { label: album.title }]} />
+	<PageHeading title={album.title} date={album.date} {count}>
+		{album.description && <p class="description">{album.description}</p>}
+	</PageHeading>
+	{people.length > 0 && (
+		<details>
+			<summary>
+				人物 <span>{people.length} 位</span>
+			</summary>
+			<PersonLinks {people} />
+		</details>
+	)}
+	<PhotoGrid ids={result.items} {album} {catalog} />
+	<Pagination {path} page={result.page} total={result.total} />
+</SiteLayout>
+<style>
+	.description {
+		white-space: pre-line;
+		margin-block: 17px 0;
+		color: var(--secondary);
+		line-height: 1.6;
+		max-width: 64ch;
+		overflow-wrap: anywhere;
+	}
+	details {
+		margin: -6px 0 20px;
+	}
+	summary {
+		width: fit-content;
+		cursor: pointer;
+		font-weight: 700;
+	}
+	summary span {
+		margin-left: 5px;
+		font-size: 0.86rem;
+		color: var(--secondary);
+		font-weight: 400;
+	}
+	details[open] summary {
+		margin-bottom: 10px;
+	}
+</style>

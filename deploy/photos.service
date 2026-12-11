@@ -1,0 +1,18 @@
+[Unit]
+Description=Photos Astro site
+After=network.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=/srv/photos/current
+EnvironmentFile=/etc/photos.env
+ExecStart=/usr/bin/node dist/server/entry.mjs
+Restart=on-failure
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

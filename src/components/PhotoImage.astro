@@ -1,0 +1,41 @@
+---
+import type { Album, Photo } from "../lib/catalog";
+import { imagePath } from "../lib/paths";
+
+interface Props {
+	photo: Photo;
+	album: Album;
+	alt: string;
+	sizes: string;
+	priority?: boolean;
+	full?: boolean;
+}
+const { photo, album, alt, sizes, priority = false, full = false } = Astro.props;
+const { small, medium, large } = photo.media;
+const candidates = [
+	[imagePath(photo, album, "small"), small.width],
+	[imagePath(photo, album, "medium"), medium.width],
+	[imagePath(photo, album), large.width]
+] as const;
+const srcset = [...new Map(candidates.map(([path, width]) => [width, path]))].map(([width, path]) => `${path} ${width}w`).join(", ");
+---
+
+<img
+	src={imagePath(photo, album, full ? "large" : "medium")}
+	{srcset}
+	{sizes}
+	{alt}
+	width={large.width}
+	height={large.height}
+	loading={priority ? "eager" : "lazy"}
+	fetchpriority={priority ? "high" : undefined}
+	decoding="async"
+/>
+<style>
+	img {
+		width: 100%;
+		height: 100%;
+		object-fit: var(--photo-fit, cover);
+		object-position: var(--photo-position, center);
+	}
+</style>

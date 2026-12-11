@@ -1,0 +1,117 @@
+---
+import type { Album } from "../lib/catalog";
+import { albumPath } from "../lib/paths";
+import type { Catalog } from "../lib/server/catalog";
+import PhotoImage from "./PhotoImage.astro";
+
+interface Props {
+	albums: Album[];
+	catalog: Catalog;
+	feature?: boolean;
+}
+const { albums, catalog, feature = false } = Astro.props;
+---
+
+<ul class:list={["albums", { feature }]}>
+	{albums.map((album, index) => {
+		const cover = catalog.photoById.get(album.coverId);
+		return (
+			<li>
+				<a href={albumPath(album)}>
+					<div class="image">
+						{cover && <PhotoImage photo={cover} {album} alt="" sizes="(max-width: 640px) 90vw, (max-width: 1150px) 50vw, 755px" priority={index === 0} />}
+						<span class="open" aria-hidden="true">
+							↗
+						</span>
+					</div>
+					<div class="caption">
+						<time datetime={album.date}>{album.date.replaceAll("-", ".")}</time>
+						<h2>{album.title}</h2>
+						<span class="count">{album.photoIds.length} 張</span>
+					</div>
+				</a>
+			</li>
+		);
+	})}
+</ul>
+<style>
+	.albums {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: clamp(25px, 4.2vw, 56px) clamp(14px, 2.1vw, 28px);
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.feature {
+		grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+	}
+	a {
+		display: block;
+		text-decoration: none;
+	}
+	.image {
+		position: relative;
+		overflow: hidden;
+		background: var(--surface);
+		height: clamp(245px, 31vw, 440px);
+	}
+	.open {
+		display: grid;
+		place-items: center;
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		color: var(--ink);
+		background: var(--paper);
+		width: 40px;
+		height: 39px;
+		font-size: 1.38rem;
+		line-height: 1;
+	}
+	.caption {
+		display: grid;
+		grid-template-columns: 1fr auto;
+		align-items: baseline;
+		gap: 7px 12px;
+		padding-block: 13px 0;
+	}
+	time {
+		grid-column: 1 / -1;
+		color: var(--accent);
+		font: 700 0.76rem var(--mono);
+	}
+	h2 {
+		margin: 0;
+		font-size: clamp(1.35rem, 3vw, 2.65rem);
+		line-height: 1.04;
+		letter-spacing: -0.045em;
+		overflow-wrap: anywhere;
+	}
+	.count {
+		color: var(--secondary);
+		white-space: nowrap;
+		font-size: 0.88rem;
+	}
+	a:hover h2,
+	a:focus-visible h2 {
+		color: var(--accent);
+	}
+	a:hover .open {
+		background: var(--accent);
+		color: white;
+	}
+	@media (max-width: 640px) {
+		.albums,
+		.feature {
+			grid-template-columns: 1fr;
+		}
+		.image {
+			height: auto;
+			aspect-ratio: 1.45;
+		}
+		.caption {
+			padding-top: 10px;
+		}
+	}
+</style>

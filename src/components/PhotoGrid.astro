@@ -1,0 +1,64 @@
+---
+import type { Album } from "../lib/catalog";
+import { getAlbum, photoPath } from "../lib/paths";
+import { photoAlt } from "../lib/photo-info";
+import type { Catalog } from "../lib/server/catalog";
+import PhotoImage from "./PhotoImage.astro";
+
+interface Props {
+	ids: string[];
+	catalog: Catalog;
+	album?: Album;
+}
+const { ids, catalog, album } = Astro.props;
+---
+
+<ul class="photos">
+	{ids.map((id, index) => {
+		const photo = catalog.photoById.get(id)!;
+		const primaryAlbum = getAlbum(catalog, photo);
+		const context = album ?? primaryAlbum;
+		const people = photo.personIds.map(personId => catalog.personById.get(personId)!);
+		return (
+			<li>
+				<a href={photoPath(photo, primaryAlbum)} aria-label={`查看照片 ${index + 1}，${photoAlt(context, people, photo)}`}>
+					<PhotoImage {photo} album={primaryAlbum} alt={photoAlt(context, people, photo)} sizes="(max-width: 630px) 45vw, (max-width: 960px) 30vw, 320px" priority={index === 0} />
+				</a>
+			</li>
+		);
+	})}
+</ul>
+<style>
+	.photos {
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: clamp(6px, 1.15vw, 15px);
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	a {
+		display: block;
+		aspect-ratio: 1;
+		background: var(--surface);
+		overflow: hidden;
+		position: relative;
+	}
+	a:hover::after {
+		position: absolute;
+		content: "";
+		pointer-events: none;
+		inset: 0;
+		border: 2px solid var(--accent);
+	}
+	@media (max-width: 960px) {
+		.photos {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 630px) {
+		.photos {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+</style>

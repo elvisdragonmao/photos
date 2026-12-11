@@ -1,0 +1,25 @@
+---
+import PageHeading from "../../components/PageHeading.astro";
+import PersonGrid from "../../components/PersonGrid.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { personPath, portraitPath } from "../../lib/paths";
+import { getCatalog } from "../../lib/server/catalog";
+import { absolute, pageTitle } from "../../lib/server/site";
+
+const catalog = await getCatalog();
+const { people } = catalog;
+const featured = people.find(person => person.portrait);
+---
+
+<SiteLayout
+	title={pageTitle("人物")}
+	description="依人物瀏覽活動相片，查看每位出現在各場活動的照片。"
+	path="/people/"
+	image={featured && portraitPath(featured)}
+	imageAlt={featured?.name}
+	schema={{ "@type": "CollectionPage", name: "人物", hasPart: people.map(person => ({ "@type": "WebPage", name: person.name, url: absolute(personPath(person)) })) }}
+	indexable={people.length > 0}
+>
+	<PageHeading title="人物" count={`${people.length} 位`} />
+	{people.length ? <PersonGrid {catalog} {people} /> : <p>目前沒有人物標記。</p>}
+</SiteLayout>

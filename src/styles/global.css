@@ -1,0 +1,62 @@
+:root {
+	color-scheme: light;
+	--paper: #f8f7f3;
+	--ink: #1b1b19;
+	--secondary: #575550;
+	--line: #d6d2c9;
+	--surface: #ebe8df;
+	--accent: #a12c1f;
+	--wrap: 1320px;
+	--gutter: clamp(20px, 5.4vw, 92px);
+	--mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+	font-family: "Helvetica Neue", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+	background: var(--paper);
+	color: var(--ink);
+	font-synthesis: none;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+body {
+	margin: 0;
+}
+a {
+	color: inherit;
+	text-underline-offset: 0.22em;
+}
+img {
+	display: block;
+	max-width: 100%;
+}
+button,
+input {
+	font: inherit;
+}
+button {
+	cursor: pointer;
+}
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 4px;
+}
+::selection {
+	background: #f2c6bd;
+	color: var(--ink);
+}
+.wrap {
+	width: min(calc(100% - var(--gutter) * 2), var(--wrap));
+	margin-inline: auto;
+}
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}

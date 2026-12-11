@@ -1,0 +1,45 @@
+---
+import AlbumGrid from "../../components/AlbumGrid.astro";
+import PageHeading from "../../components/PageHeading.astro";
+import PersonGrid from "../../components/PersonGrid.astro";
+import SearchField from "../../components/SearchField.astro";
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { getCatalog } from "../../lib/server/catalog";
+import { pageTitle } from "../../lib/server/site";
+
+const query = (Astro.url.searchParams.get("q") || "").trim().slice(0, 100);
+const normalized = (text: string) => text.normalize("NFKC").toLocaleLowerCase("zh-Hant");
+const terms = normalized(query).split(/\s+/u);
+const matches = (text: string) => !!query && terms.every(term => normalized(text).includes(term));
+const catalog = await getCatalog();
+const people = catalog.people.filter(person => matches(person.name));
+const albums = catalog.albums.filter(album => matches(`${album.title} ${album.date} ${album.description}`));
+---
+
+<SiteLayout title={pageTitle("搜尋")} description="搜尋活動相簿與人物。" path="/search/" indexable={false}>
+	<PageHeading title="搜尋" count={query ? `${people.length + albums.length} 筆結果` : undefined} />
+	<SearchField {query} />
+	{query && people.length === 0 && albums.length === 0 && <p class="empty">找不到符合「{query}」的活動或人物。</p>}
+	{people.length > 0 && (
+		<section aria-labelledby="people-label">
+			<h2 id="people-label">人物</h2>
+			<PersonGrid {catalog} {people} />
+		</section>
+	)}
+	{albums.length > 0 && (
+		<section aria-labelledby="albums-label">
+			<h2 id="albums-label">活動</h2>
+			<AlbumGrid {catalog} {albums} />
+		</section>
+	)}
+</SiteLayout>
+<style>
+	section,
+	.empty {
+		margin-top: 30px;
+	}
+	h2 {
+		font-size: 1.25rem;
+		margin: 0 0 14px;
+	}
+</style>

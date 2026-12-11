@@ -1,0 +1,59 @@
+---
+import { pagePath } from "../lib/paths";
+interface Props {
+	path: string;
+	page: number;
+	total: number;
+}
+const { path, page, total } = Astro.props;
+---
+
+{total > 1 && (
+	<nav aria-label="照片分頁">
+		{page > 1 ? (
+			<a href={pagePath(path, page - 1)} rel="prev">
+				← 上一頁
+			</a>
+		) : (
+			<span />
+		)}
+		<span class="page">
+			第 {page} / {total} 頁
+		</span>
+		{page < total ? (
+			<a href={pagePath(path, page + 1)} rel="next">
+				下一頁 →
+			</a>
+		) : (
+			<span />
+		)}
+	</nav>
+)}
+<style>
+	nav {
+		display: grid;
+		grid-template-columns: 1fr auto 1fr;
+		gap: 14px;
+		align-items: center;
+		margin-top: 28px;
+		padding-top: 16px;
+		border-top: 1px solid var(--line);
+	}
+	a {
+		width: fit-content;
+		font-weight: 700;
+		text-decoration: none;
+		padding-block: 8px;
+	}
+	a:last-child {
+		justify-self: end;
+	}
+	a:hover {
+		color: var(--accent);
+	}
+	.page {
+		color: var(--secondary);
+		font-size: 0.9rem;
+		font-variant-numeric: tabular-nums;
+	}
+</style>
