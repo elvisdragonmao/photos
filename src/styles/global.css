@@ -1,13 +1,13 @@
 :root {
-	color-scheme: light;
-	--paper: #f8f7f3;
-	--ink: #1b1b19;
-	--secondary: #575550;
-	--line: #d6d2c9;
-	--surface: #ebe8df;
-	--accent: #a12c1f;
-	--wrap: 1320px;
-	--gutter: clamp(20px, 5.4vw, 92px);
+	color-scheme: dark;
+	--paper: #111318;
+	--ink: #e9eaf1;
+	--secondary: #a9afbf;
+	--line: #353a49;
+	--surface: #1b1e25;
+	--accent: #c5d4ff;
+	--wrap: 1720px;
+	--gutter: clamp(14px, 3vw, 48px);
 	--mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 	font-family: "Helvetica Neue", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 	background: var(--paper);
@@ -43,7 +43,7 @@ button {
 	outline-offset: 4px;
 }
 ::selection {
-	background: #f2c6bd;
+	background: #293c66;
 	color: var(--ink);
 }
 .wrap {
@@ -59,4 +59,99 @@ button {
 	overflow: hidden;
 	clip-path: inset(50%);
 	white-space: nowrap;
+}
+
+:root {
+	--raised: #242936;
+	--selected: #293c66;
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[hidden] {
+	display: none !important;
+}
+
+.icon-button {
+	display: inline-grid;
+	place-items: center;
+	flex: none;
+	min-width: 42px;
+	height: 42px;
+	padding: 0;
+	border: 0;
+	border-radius: 100px;
+	color: var(--ink);
+	background: var(--surface);
+	text-decoration: none;
+	transition:
+		background-color 200ms var(--ease-out),
+		color 200ms var(--ease-out),
+		transform 260ms var(--ease-out);
+}
+.icon-button:hover:not(:disabled) {
+	color: var(--accent);
+	background: var(--raised);
+}
+.icon-button:active:not(:disabled) {
+	transform: scale(0.95);
+}
+.icon-button:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.001ms !important;
+		transition-duration: 0.001ms !important;
+		scroll-behavior: auto !important;
+	}
+}
+
+[data-morph="photo"] {
+	view-transition-name: active-photo;
+}
+[data-morph="cover"] {
+	view-transition-name: album-cover;
+}
+::view-transition {
+	pointer-events: none;
+}
+::view-transition-group(active-photo),
+::view-transition-group(album-cover) {
+	animation-duration: 410ms;
+	animation-timing-function: cubic-bezier(0.35, 0, 0.19, 1);
+}
+::view-transition-image-pair(active-photo),
+::view-transition-image-pair(album-cover) {
+	overflow: clip;
+	border-radius: 10px;
+	isolation: isolate;
+}
+::view-transition-old(active-photo),
+::view-transition-old(album-cover) {
+	animation: keep-media 410ms linear both;
+	mix-blend-mode: normal;
+}
+::view-transition-new(active-photo),
+::view-transition-new(album-cover) {
+	animation: reveal-media 410ms var(--ease-out) both;
+	mix-blend-mode: normal;
+}
+@keyframes keep-media {
+	from,
+	to {
+		opacity: 1;
+	}
+}
+@keyframes reveal-media {
+	0%,
+	12% {
+		opacity: 0;
+	}
+	85%,
+	100% {
+		opacity: 1;
+	}
 }

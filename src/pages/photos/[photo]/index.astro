@@ -1,10 +1,8 @@
 ---
-import Breadcrumbs from "../../../components/Breadcrumbs.astro";
-import PersonLinks from "../../../components/PersonLinks.astro";
-import PhotoImage from "../../../components/PhotoImage.astro";
+import PhotoViewer from "../../../components/PhotoViewer.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import { albumPath, getAlbum, imagePath, pagePath, pageSize, photoPath, routeId } from "../../../lib/paths";
-import { photoAlt, photoDate } from "../../../lib/photo-info";
+import { isLicensed, licenseUrl, photoAlt, photoDate } from "../../../lib/photo-info";
 import { getCatalog } from "../../../lib/server/catalog";
 import { absolute, pageTitle } from "../../../lib/server/site";
 
@@ -26,10 +24,11 @@ const description = `${alt}。拍攝日期 ${date}。`;
 const albumPage = pagePath(albumPath(album), Math.ceil(number / pageSize));
 const previous = catalog.photoById.get(album.photoIds[number - 2]);
 const next = catalog.photoById.get(album.photoIds[number]);
-const linkedPath = (entry: typeof photo) => photoPath(entry!, getAlbum(catalog, entry!));
+const linkedPath = (entry: typeof photo | undefined) => entry && photoPath(entry, getAlbum(catalog, entry));
 ---
 
 <SiteLayout
+	viewer
 	title={pageTitle(title)}
 	{description}
 	{path}
@@ -45,137 +44,10 @@ const linkedPath = (entry: typeof photo) => photoPath(entry!, getAlbum(catalog, 
 		width: photo.media.large.width,
 		height: photo.media.large.height,
 		representativeOfPage: true,
+		...(isLicensed(album) && { license: licenseUrl, creator: { "@type": "Person", name: "伊甸" }, creditText: "攝影／伊甸 @EdenDragonMao" }),
 		about: people.map(person => ({ "@type": "Person", name: person.name }))
 	}}
 >
-	<Breadcrumbs items={[{ label: "活動", href: "/" }, { label: album.title, href: albumPage }, { label: `照片 ${number}` }]} />
-	<figure>
-		<div class="stage">
-			<PhotoImage {photo} {album} {alt} sizes={`(max-width: 700px) 92vw, ${Math.min(1320, Math.round((760 * photo.media.large.width) / photo.media.large.height))}px`} priority full />
-		</div>
-		<figcaption>
-			<div class="info">
-				<time datetime={date}>{date.replaceAll("-", ".")}</time>
-				<h1>
-					{album.title}
-					{peopleNames && <span> · {peopleNames}</span>}
-				</h1>
-				<PersonLinks {people} />
-			</div>
-			<div class="tools">
-				<a href={image}>開啟大圖 ↗</a>
-				<nav aria-label="相簿照片">
-					{previous && (
-						<a href={linkedPath(previous)} rel="prev" aria-label="上一張照片">
-							←
-						</a>
-					)}
-					<span aria-label={`第 ${number} 張，共 ${album.photoIds.length} 張`}>
-						{number}/{album.photoIds.length}
-					</span>
-					{next && (
-						<a href={linkedPath(next)} rel="next" aria-label="下一張照片">
-							→
-						</a>
-					)}
-				</nav>
-			</div>
-		</figcaption>
-	</figure>
+	<h1 class="sr-only">{title}</h1>
+	<PhotoViewer {photo} {album} {people} {catalog} {alt} {number} back={albumPage} previous={linkedPath(previous)} next={linkedPath(next)} />
 </SiteLayout>
-<script>
-	document.addEventListener("keydown", event => {
-		if (
-			event.defaultPrevented ||
-			event.altKey ||
-			event.ctrlKey ||
-			event.metaKey ||
-			event.shiftKey ||
-			(event.target instanceof HTMLElement && event.target.closest("input, textarea, select, button, [contenteditable]"))
-		)
-			return;
-		const rel = event.key === "ArrowLeft" ? "prev" : event.key === "ArrowRight" ? "next" : undefined;
-		if (!rel) return;
-		const link = document.querySelector<HTMLAnchorElement>(`figure a[rel="${rel}"]`);
-		if (link) {
-			event.preventDefault();
-			location.assign(link.href);
-		}
-	});
-</script>
-<style>
-	figure {
-		margin: 17px 0 0;
-	}
-	.stage {
-		--photo-fit: contain;
-		display: flex;
-		justify-content: center;
-		background: #22211f;
-		height: min(70svh, 820px);
-		overflow: hidden;
-	}
-	figcaption {
-		display: flex;
-		align-items: flex-end;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		gap: 16px 28px;
-		border-bottom: 1px solid var(--line);
-		padding-bottom: 20px;
-		padding-top: 16px;
-	}
-	.info {
-		flex: 1 1 310px;
-	}
-	time {
-		font: 700 0.8rem var(--mono);
-		color: var(--accent);
-	}
-	h1 {
-		font-size: clamp(1.5rem, 4vw, 3rem);
-		letter-spacing: -0.045em;
-		line-height: 1.1;
-		margin: 7px 0 9px;
-		overflow-wrap: anywhere;
-	}
-	h1 span {
-		font-size: 0.68em;
-		letter-spacing: -0.025em;
-	}
-	.tools,
-	nav {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-	}
-	.tools > a {
-		font-size: 0.86rem;
-	}
-	nav span {
-		font-size: 0.88rem;
-		color: var(--secondary);
-		font-variant-numeric: tabular-nums;
-	}
-	nav a {
-		display: grid;
-		place-items: center;
-		height: 42px;
-		width: 42px;
-		border: 1px solid var(--line);
-		text-decoration: none;
-	}
-	a:hover {
-		color: var(--accent);
-	}
-	@media (max-width: 630px) {
-		.stage {
-			height: auto;
-			max-height: 68svh;
-		}
-		.tools {
-			width: 100%;
-			justify-content: space-between;
-		}
-	}
-</style>

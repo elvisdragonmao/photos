@@ -17,8 +17,8 @@ const { albums, catalog, feature = false } = Astro.props;
 		const cover = catalog.photoById.get(album.coverId);
 		return (
 			<li>
-				<a href={albumPath(album)}>
-					<div class="image">
+				<a href={albumPath(album)} data-cover={album.id}>
+					<div class="image" style={cover && `--ratio:${cover.media.large.width}/${cover.media.large.height}`}>
 						{cover && <PhotoImage photo={cover} {album} alt="" sizes="(max-width: 640px) 90vw, (max-width: 1150px) 50vw, 755px" priority={index === 0} />}
 						<span class="open" aria-hidden="true">
 							↗
@@ -49,12 +49,18 @@ const { albums, catalog, feature = false } = Astro.props;
 	a {
 		display: block;
 		text-decoration: none;
+		border-radius: 16px;
+		overflow: hidden;
+		background: var(--surface);
+		transition:
+			transform 280ms var(--ease-out),
+			background-color 200ms var(--ease-out);
 	}
 	.image {
 		position: relative;
 		overflow: hidden;
 		background: var(--surface);
-		height: clamp(245px, 31vw, 440px);
+		aspect-ratio: var(--ratio, 3/2);
 	}
 	.open {
 		display: grid;
@@ -74,7 +80,7 @@ const { albums, catalog, feature = false } = Astro.props;
 		grid-template-columns: 1fr auto;
 		align-items: baseline;
 		gap: 7px 12px;
-		padding-block: 13px 0;
+		padding: 13px 15px 15px;
 	}
 	time {
 		grid-column: 1 / -1;
@@ -99,7 +105,13 @@ const { albums, catalog, feature = false } = Astro.props;
 	}
 	a:hover .open {
 		background: var(--accent);
-		color: white;
+		color: var(--paper);
+	}
+	@media (hover: hover) and (pointer: fine) {
+		a:hover {
+			transform: translateY(-3px);
+			background: var(--raised);
+		}
 	}
 	@media (max-width: 640px) {
 		.albums,
@@ -107,8 +119,6 @@ const { albums, catalog, feature = false } = Astro.props;
 			grid-template-columns: 1fr;
 		}
 		.image {
-			height: auto;
-			aspect-ratio: 1.45;
 		}
 		.caption {
 			padding-top: 10px;

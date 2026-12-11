@@ -1,0 +1,44 @@
+---
+import { licenseUrl } from "../lib/photo-info";
+---
+
+<div class="credit">
+	<div class="license">
+		<span aria-hidden="true">
+			<img src="/icons/cc.svg" width="17" height="17" alt="" />
+			<img src="/icons/by.svg" width="17" height="17" alt="" />
+		</span>
+		<div>
+			<a href={licenseUrl + "deed.zh-hant"} rel="license">
+				CC BY 4.0
+			</a>
+			· 可分享商用
+		</div>
+	</div>
+	<div>請標註攝影／伊甸 @EdenDragonMao</div>
+</div>
+<style>
+	.credit {
+		display: grid;
+		gap: 3px;
+		font-size: 0.82rem;
+		line-height: 1.42;
+		color: var(--secondary);
+	}
+	.license,
+	span {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+	}
+	span {
+		gap: 3px;
+		flex: none;
+	}
+	img {
+		filter: invert(1);
+	}
+	a {
+		color: var(--accent);
+	}
+</style>

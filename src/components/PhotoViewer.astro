@@ -1,0 +1,235 @@
+---
+import type { Album, Person, Photo } from "../lib/catalog";
+import { albumPath, imagePath } from "../lib/paths";
+import type { Catalog } from "../lib/server/catalog";
+import Icon from "./Icon.astro";
+import PhotoDetails from "./PhotoDetails.astro";
+
+interface Props {
+	photo: Photo;
+	album: Album;
+	people: Person[];
+	catalog: Catalog;
+	alt: string;
+	number: number;
+	back: string;
+	previous?: string;
+	next?: string;
+}
+const { photo, album, people, catalog, alt, number, back, previous, next } = Astro.props;
+const image = imagePath(photo, album);
+const { width, height } = photo.media.large;
+---
+
+<photo-viewer data-back={back} data-previous={previous} data-next={next}>
+	<div class="toolbar">
+		<a class="icon-button" href={back} aria-label="返回活動相簿">
+			<Icon name="back" />
+		</a>
+		<a class="event" href={albumPath(album)}>
+			{album.title}
+		</a>
+		<span class="counter">
+			{number}/{album.photoIds.length}
+		</span>
+		<button type="button" class="icon-button" data-action="zoom" aria-label="切換縮放" title="切換縮放">
+			<Icon name="zoom" />
+		</button>
+		<a class="icon-button" href={image} download={`${album.title}-${number}.webp`} aria-label="下載照片" title="下載照片" data-astro-reload>
+			<Icon name="download" />
+		</a>
+		<button type="button" class="icon-button" data-action="info" aria-label="照片資訊" title="照片資訊" aria-controls="photo-details" aria-pressed="true">
+			<Icon name="info" />
+		</button>
+	</div>
+	<div class="stage" tabindex="0" aria-label="照片檢視">
+		<div class="photo-surface">
+			<img data-photo-frame src={image} {width} {height} {alt} fetchpriority="high" draggable="false" />
+		</div>
+		{previous && (
+			<a class="icon-button arrow previous" href={previous} aria-label="上一張照片">
+				<Icon name="prev" />
+			</a>
+		)}
+		{next && (
+			<a class="icon-button arrow next" href={next} aria-label="下一張照片">
+				<Icon name="next" />
+			</a>
+		)}
+		<div class="zoom-controls" hidden>
+			<button type="button" class="icon-button" data-action="out" aria-label="縮小">
+				<Icon name="minus" />
+			</button>
+			<output>100%</output>
+			<button type="button" class="icon-button" data-action="in" aria-label="放大">
+				<Icon name="plus" />
+			</button>
+			<button type="button" class="icon-button" data-action="fit" aria-label="適合畫面">
+				<Icon name="fit" />
+			</button>
+		</div>
+	</div>
+	<PhotoDetails {photo} {album} {people} {catalog} />
+</photo-viewer>
+<script>
+	import "../lib/photo-viewer";
+</script>
+<style>
+	photo-viewer {
+		display: grid;
+		width: 100%;
+		height: 100dvh;
+		overflow: hidden;
+		grid-template-columns: minmax(0, 1fr) min(340px, 31vw);
+		grid-template-rows: 61px minmax(0, 1fr);
+		grid-template-areas: "toolbar info" "stage info";
+		background: #090a0c;
+		transition:
+			grid-template-columns 340ms var(--ease-out),
+			grid-template-rows 340ms var(--ease-out);
+	}
+	photo-viewer.details-closed {
+		grid-template-columns: minmax(0, 1fr) 0;
+	}
+	photo-viewer :global(.photo-details) {
+		grid-area: info;
+	}
+	.toolbar {
+		grid-area: toolbar;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+		padding-inline: clamp(9px, 1.5vw, 22px);
+		background: #101216;
+	}
+	.event {
+		flex: 1;
+		min-width: 0;
+		font-size: 0.88rem;
+		font-weight: 650;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		text-decoration: none;
+	}
+	.counter {
+		color: var(--secondary);
+		white-space: nowrap;
+		font-size: 0.78rem;
+		font-variant-numeric: tabular-nums;
+	}
+	.icon-button {
+		width: 40px;
+		min-width: 40px;
+		height: 40px;
+	}
+	.icon-button[aria-pressed="true"] {
+		background: var(--selected);
+		color: var(--accent);
+	}
+	.stage {
+		grid-area: stage;
+		position: relative;
+		min-width: 0;
+		min-height: 0;
+		outline-offset: -3px;
+	}
+	.photo-surface {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		touch-action: none;
+		user-select: none;
+	}
+	.photo-surface img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		max-width: none;
+		pointer-events: none;
+		user-select: none;
+	}
+	.photo-surface.ready img {
+		top: 50%;
+		left: 50%;
+		right: auto;
+		bottom: auto;
+		transform-origin: center;
+	}
+	.photo-surface.zoomed {
+		cursor: grab;
+	}
+	.photo-surface.moving {
+		cursor: grabbing;
+	}
+	.arrow {
+		position: absolute;
+		top: 50%;
+		translate: 0 -50%;
+		background: #282d37db;
+	}
+	.previous {
+		left: 10px;
+	}
+	.next {
+		right: 10px;
+	}
+	.zoom-controls {
+		position: absolute;
+		display: flex;
+		gap: 3px;
+		align-items: center;
+		bottom: 16px;
+		left: 50%;
+		translate: -50% 0;
+		padding: 3px;
+		border-radius: 100px;
+		background: #1b1e26ed;
+		border: 1px solid var(--line);
+	}
+	.zoom-controls:not([hidden]) {
+		animation: zoom-tools 230ms var(--ease-out) both;
+	}
+	.zoom-controls .icon-button {
+		width: 33px;
+		height: 33px;
+		min-width: 33px;
+		background: transparent;
+	}
+	output {
+		min-width: 48px;
+		color: var(--secondary);
+		text-align: center;
+		font-size: 0.76rem;
+	}
+	@keyframes zoom-tools {
+		from {
+			opacity: 0;
+			transform: translateY(5px);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+	@media (max-width: 760px) {
+		photo-viewer,
+		photo-viewer.details-closed {
+			grid-template-columns: minmax(0, 1fr);
+			grid-template-rows: 55px minmax(0, 1fr) min(47dvh, 410px);
+			grid-template-areas: "toolbar" "stage" "info";
+		}
+		photo-viewer.details-closed {
+			grid-template-rows: 55px minmax(0, 1fr) 0;
+		}
+		.toolbar {
+			gap: 6px;
+		}
+		.counter {
+			font-size: 0.7rem;
+		}
+	}
+</style>

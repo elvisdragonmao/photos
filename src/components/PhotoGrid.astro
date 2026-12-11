@@ -13,52 +13,110 @@ interface Props {
 const { ids, catalog, album } = Astro.props;
 ---
 
-<ul class="photos">
-	{ids.map((id, index) => {
-		const photo = catalog.photoById.get(id)!;
-		const primaryAlbum = getAlbum(catalog, photo);
-		const context = album ?? primaryAlbum;
-		const people = photo.personIds.map(personId => catalog.personById.get(personId)!);
-		return (
-			<li>
-				<a href={photoPath(photo, primaryAlbum)} aria-label={`查看照片 ${index + 1}，${photoAlt(context, people, photo)}`}>
-					<PhotoImage {photo} album={primaryAlbum} alt={photoAlt(context, people, photo)} sizes="(max-width: 630px) 45vw, (max-width: 960px) 30vw, 320px" priority={index === 0} />
-				</a>
-			</li>
-		);
-	})}
-</ul>
+<photo-grid>
+	<ul class="photos">
+		{ids.map((id, index) => {
+			const photo = catalog.photoById.get(id)!;
+			const primaryAlbum = getAlbum(catalog, photo);
+			const people = photo.personIds.map(personId => catalog.personById.get(personId)!);
+			const alt = photoAlt(album ?? primaryAlbum, people, photo);
+			const { width, height } = photo.media.large;
+			return (
+				<li data-ratio={width / height} style={`--ratio:${width}/${height}`}>
+					<a href={photoPath(photo, primaryAlbum)} aria-label={`查看照片 ${index + 1}，${alt}`} data-photo={id}>
+						<PhotoImage {photo} album={primaryAlbum} {alt} sizes="(max-width: 630px) 57vw, (max-width: 960px) 36vw, 410px" priority={index === 0} />
+					</a>
+				</li>
+			);
+		})}
+	</ul>
+</photo-grid>
+<script>
+	class PhotoGrid extends HTMLElement {
+		private observer?: ResizeObserver;
+		connectedCallback() {
+			const grid = this.querySelector("ul");
+			if (!grid) return;
+			const items = [...grid.querySelectorAll<HTMLElement>("[data-ratio]")];
+			const ratios = items.map(item => Number(item.dataset.ratio));
+			const layout = () => {
+				const width = grid.clientWidth;
+				if (!width) return;
+				const gap = parseFloat(getComputedStyle(grid).columnGap);
+				const target = width < 590 ? Math.min(158, Math.max(110, width / 2.55)) : Math.min(245, Math.max(161, width / 6));
+				let start = 0;
+				let sum = 0;
+				const row = (end: number, final = false) => {
+					const fit = (width - gap * (end - start - 1)) / sum;
+					const height = final ? Math.min(target, fit) : fit;
+					for (let i = start; i < end; i++) items[i].style.setProperty("--width", `${(ratios[i] * height - 0.1).toFixed(3)}px`);
+					start = end;
+					sum = 0;
+				};
+				for (let i = 0; i < items.length; i++) {
+					const current = sum * target + gap * Math.max(0, i - start - 1);
+					const extended = (sum + ratios[i]) * target + gap * (i - start);
+					if (i > start && extended > width && current > width * 0.67 && width - current < extended - width) row(i);
+					sum += ratios[i];
+					if (sum * target + gap * (i - start) >= width) row(i + 1);
+				}
+				if (start < items.length) row(items.length, true);
+			};
+			layout();
+			this.observer = new ResizeObserver(layout);
+			this.observer.observe(grid);
+		}
+		disconnectedCallback() {
+			this.observer?.disconnect();
+		}
+	}
+	if (!customElements.get("photo-grid")) customElements.define("photo-grid", PhotoGrid);
+</script>
 <style>
+	photo-grid {
+		display: block;
+	}
 	.photos {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: clamp(6px, 1.15vw, 15px);
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: 6px;
 		padding: 0;
 		margin: 0;
 		list-style: none;
 	}
+	li {
+		flex: 0 0 var(--width, min(31%, 300px));
+		aspect-ratio: var(--ratio);
+	}
 	a {
 		display: block;
-		aspect-ratio: 1;
+		height: 100%;
 		background: var(--surface);
 		overflow: hidden;
-		position: relative;
+		border-radius: 9px;
+		--photo-fit: contain;
+		transition:
+			transform 260ms var(--ease-out),
+			filter 260ms var(--ease-out);
 	}
-	a:hover::after {
-		position: absolute;
-		content: "";
-		pointer-events: none;
-		inset: 0;
-		border: 2px solid var(--accent);
+	a:active {
+		transform: scale(0.96);
 	}
-	@media (max-width: 960px) {
-		.photos {
-			grid-template-columns: repeat(3, minmax(0, 1fr));
+	@media (hover: hover) and (pointer: fine) {
+		a:hover {
+			filter: brightness(1.1);
 		}
 	}
-	@media (max-width: 630px) {
+	@media (max-width: 550px) {
 		.photos {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 4px;
+		}
+		li {
+			flex-basis: var(--width, min(48%, 250px));
+		}
+		a {
+			border-radius: 7px;
 		}
 	}
 </style>

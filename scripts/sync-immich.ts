@@ -3,12 +3,12 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import sharp, { type Sharp } from "sharp";
-import { isUuid, slugify, type Album, type Media, type Person, type Photo, type Snapshot } from "../src/lib/catalog";
+import { isUuid, slugify, type Album, type Media, type Person, type Photo, type PhotoMetadata, type Snapshot } from "../src/lib/catalog";
 
 import { loadAlbumPublication } from "./album-publication";
 
 type ImmichAlbum = { id: string; name: string; description: string; coverId: string | null; modifiedAt: string };
-type ImmichPhoto = { id: string; filename: string; sourcePath: string; albumIds: string[]; capturedAt: string; modifiedAt: string; preview: string };
+type ImmichPhoto = { id: string; filename: string; sourcePath: string; albumIds: string[]; capturedAt: string; modifiedAt: string; preview: string; metadata: PhotoMetadata };
 type Face = { id: string; name: string; photoId: string; width: number; height: number; left: number; top: number; right: number; bottom: number };
 type Export = { albums: ImmichAlbum[]; photos: ImmichPhoto[]; faces: Face[] };
 
@@ -94,6 +94,7 @@ for (const row of exported.photos) {
 			personIds: [],
 			capturedAt: row.capturedAt,
 			modifiedAt: row.modifiedAt,
+			metadata: row.metadata,
 			slug: slugify(basename(row.filename, extname(row.filename))) || "photo",
 			media: { small, medium, large }
 		});
@@ -134,7 +135,7 @@ const albums: Album[] = exported.albums
 			{
 				id: row.id,
 				title: match?.[4] || rawTitle || "相簿",
-				date: match ? `${match[1]}-${match[2]}-${match[3]}` : taipeiDate.format(new Date(first.capturedAt)),
+				date: match ? `${match[1]}-${match[2]}-${match[3]}` : (first.metadata?.localTime?.slice(0, 10) ?? taipeiDate.format(new Date(first.capturedAt))),
 				description: (row.description ?? "").trim(),
 				modifiedAt: row.modifiedAt,
 				coverId: row.coverId && members.some(photo => photo.id === row.coverId) ? row.coverId : first.id,

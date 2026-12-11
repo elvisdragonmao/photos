@@ -1,0 +1,264 @@
+---
+import type { Album, Person, Photo } from "../lib/catalog";
+import { albumPath, getAlbum, imagePath, personPath, portraitPath } from "../lib/paths";
+import { isLicensed, photoDate } from "../lib/photo-info";
+import type { Catalog } from "../lib/server/catalog";
+import Icon from "./Icon.astro";
+import LicenseCredit from "./LicenseCredit.astro";
+
+interface Props {
+	photo: Photo;
+	album: Album;
+	people: Person[];
+	catalog: Catalog;
+}
+const { photo, album, people, catalog } = Astro.props;
+const info = photo.metadata;
+const calendar = new Intl.DateTimeFormat("zh-TW", {
+	year: "numeric",
+	month: "long",
+	day: "numeric",
+	hour: info?.localTime ? "2-digit" : undefined,
+	minute: info?.localTime ? "2-digit" : undefined,
+	timeZone: "UTC",
+	hourCycle: "h23"
+});
+const captured = info?.localTime ? info.localTime + "Z" : photoDate(photo) + "T00:00:00Z";
+const size = info?.bytes ? new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 1 }).format(info.bytes / 1_000_000) + " MB" : "";
+const dimensions = info?.width && info.height ? `${info.width} × ${info.height}` : "";
+const camera = info?.make && info.model?.toLowerCase().startsWith(info.make.toLowerCase()) ? info.model : [info?.make, info?.model].filter(Boolean).join(" ");
+const exposure = [info?.exposure && info.exposure + " s", info?.iso && "ISO " + info.iso].filter(Boolean).join(" · ");
+const lens = [info?.aperture && "ƒ/" + info.aperture, info?.focalLength && info.focalLength + " mm"].filter(Boolean).join(" · ");
+const details = [
+	{ icon: "calendar", title: calendar.format(new Date(captured)) },
+	{ icon: "file", title: info?.filename, description: [dimensions, size].filter(Boolean).join(" · ") },
+	{ icon: "camera", title: camera || exposure, description: camera ? exposure : "" },
+	{ icon: "lens", title: info?.lens || lens, description: info?.lens ? lens : "" }
+] as const;
+---
+
+<aside class="photo-details" id="photo-details" aria-labelledby="details-heading">
+	<div class="head">
+		<h2 id="details-heading">照片資訊</h2>
+		<button type="button" class="icon-button" data-action="info" aria-label="關閉資訊">
+			<Icon name="close" />
+		</button>
+	</div>
+	{people.length > 0 && (
+		<section>
+			<h3>人物</h3>
+			<div class="people">
+				{people.map(person => (
+					<a href={personPath(person)}>
+						{person.portrait ? (
+							<img src={portraitPath(person)} width="46" height="46" alt="" />
+						) : (
+							<span class="avatar" aria-hidden="true">
+								{[...person.name][0]}
+							</span>
+						)}
+						<span>{person.name}</span>
+					</a>
+				))}
+			</div>
+		</section>
+	)}
+	<section>
+		<h3>詳細資訊</h3>
+		<ul>
+			{details
+				.filter(entry => entry.title)
+				.map(entry => (
+					<li>
+						<Icon name={entry.icon} />
+						<div>
+							<strong>{entry.title}</strong>
+							{"description" in entry && entry.description && <p>{entry.description}</p>}
+						</div>
+					</li>
+				))}
+		</ul>
+	</section>
+	<section>
+		<h3>出現於</h3>
+		<div class="albums">
+			{photo.albumIds.map(id => {
+				const related = catalog.albumById.get(id)!;
+				const cover = catalog.photoById.get(related.coverId)!;
+				return (
+					<a href={albumPath(related)}>
+						<img src={imagePath(cover, getAlbum(catalog, cover), "small")} width="58" height="43" alt="" />
+						<span>
+							{related.title}
+							<small>{related.photoIds.length} 張照片</small>
+						</span>
+					</a>
+				);
+			})}
+		</div>
+	</section>
+	{isLicensed(album) && (
+		<div class="license">
+			<LicenseCredit />
+		</div>
+	)}
+</aside>
+<style>
+	.photo-details {
+		min-width: 0;
+		min-height: 0;
+		overflow: auto;
+		overscroll-behavior: contain;
+		background: var(--surface);
+		border-inline-start: 1px solid var(--line);
+	}
+	.head {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px;
+		padding: 8px 13px 8px 18px;
+		background: var(--surface);
+		border-bottom: 1px solid var(--line);
+	}
+	h2 {
+		margin: 0;
+		font-size: 1rem;
+		font-weight: 650;
+	}
+	h3 {
+		font-size: 0.83rem;
+		color: var(--secondary);
+		font-weight: 600;
+		margin: 0 0 12px;
+	}
+	section,
+	.license {
+		padding: 16px 18px 18px;
+		border-bottom: 1px solid var(--line);
+	}
+	.license {
+		border-bottom: 0;
+	}
+	ul {
+		display: grid;
+		gap: 13px;
+		padding: 0;
+		margin: 0;
+		list-style: none;
+	}
+	li {
+		display: grid;
+		grid-template-columns: 22px minmax(0, 1fr);
+		align-items: start;
+		gap: 10px;
+		color: var(--secondary);
+	}
+	strong {
+		display: block;
+		color: var(--ink);
+		font-weight: 600;
+		font-size: 0.86rem;
+		overflow-wrap: anywhere;
+	}
+	p,
+	small {
+		font-size: 0.76rem;
+		line-height: 1.4;
+		margin: 3px 0 0;
+		color: var(--secondary);
+	}
+	a {
+		text-decoration: none;
+	}
+	.people {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 10px 12px;
+	}
+	.people a {
+		display: flex;
+		width: 73px;
+		min-width: 0;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		gap: 5px;
+		padding: 4px 3px;
+		border-radius: 12px;
+		text-align: center;
+		overflow-wrap: anywhere;
+		font-size: 0.77rem;
+		transition:
+			background-color 200ms var(--ease-out),
+			transform 260ms var(--ease-out);
+	}
+	.people img,
+	.avatar {
+		width: 46px;
+		height: 46px;
+		object-fit: cover;
+		border-radius: 50%;
+		background: var(--raised);
+	}
+	.avatar {
+		display: grid;
+		place-items: center;
+	}
+	.people a:hover {
+		background: var(--raised);
+		transform: translateY(-1px);
+	}
+	.albums {
+		display: grid;
+		gap: 8px;
+	}
+	.albums a {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		padding: 5px;
+		border-radius: 11px;
+		color: var(--accent);
+		background: var(--raised);
+		transition: background-color 220ms var(--ease-out);
+	}
+	.albums a:hover {
+		background: var(--selected);
+	}
+	.albums img {
+		width: 58px;
+		height: 43px;
+		object-fit: cover;
+		border-radius: 6px;
+		flex: none;
+	}
+	small {
+		display: block;
+	}
+	@media (max-width: 760px) {
+		.photo-details {
+			display: flex;
+			flex-direction: column;
+			border: 0;
+			border-top: 1px solid var(--line);
+		}
+		section,
+		.license {
+			padding: 12px 15px;
+		}
+		section {
+			order: 2;
+		}
+		.license {
+			order: 1;
+			border-bottom: 1px solid var(--line);
+		}
+		.head {
+			padding: 5px 9px 5px 15px;
+		}
+	}
+</style>

@@ -1,0 +1,112 @@
+---
+import type { Album, Photo } from "../lib/catalog";
+import { albumDescription, isLicensed } from "../lib/photo-info";
+import Icon from "./Icon.astro";
+import LicenseCredit from "./LicenseCredit.astro";
+import PhotoImage from "./PhotoImage.astro";
+
+interface Props {
+	album: Album;
+	cover: Photo;
+	coverAlbum: Album;
+	count: string;
+}
+const { album, cover, coverAlbum, count } = Astro.props;
+const description = albumDescription(album);
+---
+
+<header class="event-hero" data-cover={album.id}>
+	<div class="cover">
+		<PhotoImage photo={cover} album={coverAlbum} alt="" sizes="(max-width: 550px) 100vw, 93vw" priority full />
+	</div>
+	<a href="/" class="icon-button" aria-label="返回活動相簿">
+		<Icon name="back" />
+	</a>
+	<div class="text">
+		<h1>{album.title}</h1>
+		<p class="date">
+			<time datetime={album.date}>{album.date.replaceAll("-", ".")}</time>·{count}
+		</p>
+		{description && <p class="description">{description}</p>}
+		{isLicensed(album) && (
+			<div class="license">
+				<LicenseCredit />
+			</div>
+		)}
+	</div>
+</header>
+<style>
+	.event-hero {
+		position: relative;
+		isolation: isolate;
+		display: grid;
+		grid-template-rows: auto 1fr;
+		align-items: start;
+		min-height: clamp(326px, 34vw, 488px);
+		margin-block: 16px 24px;
+		padding: clamp(18px, 3.1vw, 45px);
+		overflow: clip;
+		border-radius: 22px;
+		background: var(--surface);
+	}
+	.cover {
+		position: absolute;
+		inset: 0;
+		z-index: -2;
+		--photo-position: center 44%;
+	}
+	.event-hero::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		z-index: -1;
+		background: linear-gradient(90deg, #090c15d9 0%, #10131b76 43%, #10131b14 77%), linear-gradient(0deg, #090c15f5 0%, #0d111b7c 34%, transparent 78%);
+		pointer-events: none;
+	}
+	.icon-button {
+		justify-self: start;
+		background: #11141bd9;
+		border: 1px solid #e9ebff36;
+	}
+	.text {
+		--secondary: #e1e5f4;
+		--accent: #f0f3ff;
+		align-self: end;
+		padding-top: 34px;
+		max-width: 44rem;
+		min-width: 0;
+	}
+	h1 {
+		font-size: clamp(2.2rem, 5.6vw, 5rem);
+		line-height: 1.08;
+		letter-spacing: -0.05em;
+		margin: 0;
+		overflow-wrap: anywhere;
+		color: #f2f4fe;
+		text-shadow: 0 3px 24px #02071389;
+	}
+	.date,
+	.description {
+		margin: 9px 0 0;
+		color: var(--secondary);
+	}
+	.description {
+		white-space: pre-line;
+		line-height: 1.5;
+		overflow-wrap: anywhere;
+	}
+	.license {
+		margin-top: 15px;
+	}
+	@media (max-width: 550px) {
+		.event-hero {
+			min-height: clamp(297px, 84vw, 380px);
+			padding: 16px;
+			border-radius: 17px;
+			margin-block: 11px 17px;
+		}
+		.event-hero::before {
+			background: linear-gradient(0deg, #090c15f5 0%, #0d111b99 37%, #0d111b18 84%), linear-gradient(90deg, #090c1554, transparent 80%);
+		}
+	}
+</style>

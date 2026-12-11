@@ -14,6 +14,21 @@ export type Album = {
 	photoIds: string[];
 };
 
+export type PhotoMetadata = {
+	filename: string;
+	localTime: string | null;
+	width: number | null;
+	height: number | null;
+	bytes: number | null;
+	make: string | null;
+	model: string | null;
+	lens: string | null;
+	exposure: string | null;
+	aperture: number | null;
+	focalLength: number | null;
+	iso: number | null;
+};
+
 export type Photo = {
 	id: string;
 	albumIds: string[];
@@ -21,6 +36,7 @@ export type Photo = {
 	capturedAt: string;
 	modifiedAt: string;
 	slug: string;
+	metadata?: PhotoMetadata;
 	media: { small: Media; medium: Media; large: Media };
 };
 

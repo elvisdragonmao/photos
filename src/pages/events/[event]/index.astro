@@ -1,12 +1,12 @@
 ---
-import Breadcrumbs from "../../../components/Breadcrumbs.astro";
-import PageHeading from "../../../components/PageHeading.astro";
+import EventHero from "../../../components/EventHero.astro";
 import Pagination from "../../../components/Pagination.astro";
 import PersonLinks from "../../../components/PersonLinks.astro";
 import PhotoGrid from "../../../components/PhotoGrid.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import { albumPath, getAlbum, imagePath, pageOf, pagePath, routeId } from "../../../lib/paths";
 import { getCatalog } from "../../../lib/server/catalog";
+import { photoDate } from "../../../lib/photo-info";
 import { absolute, pageTitle } from "../../../lib/server/site";
 
 const catalog = await getCatalog();
@@ -23,6 +23,14 @@ const image = imagePath(cover, getAlbum(catalog, cover));
 const peopleIds = new Set(album.photoIds.flatMap(id => catalog.photoById.get(id)!.personIds));
 const people = catalog.people.filter(person => peopleIds.has(person.id));
 const count = `${album.photoIds.length} 張照片`;
+const days = new Map<string, string[]>();
+for (const id of result.items) {
+	const date = photoDate(catalog.photoById.get(id)!);
+	const ids = days.get(date) ?? [];
+	ids.push(id);
+	days.set(date, ids);
+}
+const dayFormat = new Intl.DateTimeFormat("zh-TW", { month: "long", day: "numeric", weekday: "short", timeZone: "UTC" });
 const detail = album.description.split("\n").find(line => line.trim());
 const description = [detail, `${album.date}，${album.title}活動相簿，共 ${count}。`].filter(Boolean).join(" ").slice(0, 180);
 ---
@@ -35,10 +43,7 @@ const description = [detail, `${album.date}，${album.title}活動相簿，共 $
 	imageAlt={album.title}
 	schema={{ "@type": "CollectionPage", name: album.title, description, primaryImageOfPage: absolute(image), dateModified: album.modifiedAt }}
 >
-	<Breadcrumbs items={[{ label: "活動", href: "/" }, { label: album.title }]} />
-	<PageHeading title={album.title} date={album.date} {count}>
-		{album.description && <p class="description">{album.description}</p>}
-	</PageHeading>
+	<EventHero {album} {cover} coverAlbum={getAlbum(catalog, cover)} {count} />
 	{people.length > 0 && (
 		<details>
 			<summary>
@@ -47,17 +52,22 @@ const description = [detail, `${album.date}，${album.title}活動相簿，共 $
 			<PersonLinks {people} />
 		</details>
 	)}
-	<PhotoGrid ids={result.items} {album} {catalog} />
+	{[...days].map(([day, ids]) => (
+		<section class="date-group">
+			<h2>{dayFormat.format(new Date(day + "T00:00:00Z"))}</h2>
+			<PhotoGrid {ids} {album} {catalog} />
+		</section>
+	))}
 	<Pagination {path} page={result.page} total={result.total} />
 </SiteLayout>
 <style>
-	.description {
-		white-space: pre-line;
-		margin-block: 17px 0;
+	.date-group + .date-group {
+		margin-top: 18px;
+	}
+	.date-group h2 {
 		color: var(--secondary);
-		line-height: 1.6;
-		max-width: 64ch;
-		overflow-wrap: anywhere;
+		font-size: 0.9rem;
+		margin: 0 0 7px;
 	}
 	details {
 		margin: -6px 0 20px;

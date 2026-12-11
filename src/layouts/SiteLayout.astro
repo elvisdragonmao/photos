@@ -1,9 +1,11 @@
 ---
+import { ClientRouter } from "astro:transitions";
 import SeoHead from "../components/SeoHead.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import "../styles/global.css";
 
-type Props = Parameters<typeof SeoHead>[0];
+type Props = Parameters<typeof SeoHead>[0] & { viewer?: boolean };
+const { viewer, ...seo } = Astro.props;
 ---
 
 <!doctype html>
@@ -11,22 +13,29 @@ type Props = Parameters<typeof SeoHead>[0];
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<meta name="theme-color" content="#f8f7f3" />
-		<SeoHead {...Astro.props} />
+		<meta name="theme-color" content="#111318" />
+		<SeoHead {...seo} />
+		<ClientRouter />
 	</head>
 	<body>
 		<a class="skip" href="#main">
 			跳至內容
 		</a>
-		<SiteHeader />
-		<main id="main" class="wrap">
+		{!viewer && <SiteHeader />}
+		<main id="main" class:list={[viewer ? "viewer-layout" : "wrap"]}>
 			<slot />
 		</main>
 	</body>
 </html>
+<script>
+	import "../lib/page-motion";
+</script>
 <style>
 	main {
 		padding-bottom: clamp(52px, 10vw, 110px);
+	}
+	.viewer-layout {
+		padding: 0;
 	}
 	.skip {
 		position: absolute;
