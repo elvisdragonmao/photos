@@ -1,6 +1,6 @@
 ---
 import type { Album } from "../lib/catalog";
-import { getAlbum, photoPath } from "../lib/paths";
+import { getAlbum, photoAnchor, photoPath } from "../lib/paths";
 import { photoAlt } from "../lib/photo-info";
 import type { Catalog } from "../lib/server/catalog";
 import PhotoImage from "./PhotoImage.astro";
@@ -9,8 +9,9 @@ interface Props {
 	ids: string[];
 	catalog: Catalog;
 	album?: Album;
+	priority?: boolean;
 }
-const { ids, catalog, album } = Astro.props;
+const { ids, catalog, album, priority = true } = Astro.props;
 ---
 
 <photo-grid>
@@ -22,9 +23,9 @@ const { ids, catalog, album } = Astro.props;
 			const alt = photoAlt(album ?? primaryAlbum, people, photo);
 			const { width, height } = photo.media.large;
 			return (
-				<li data-ratio={width / height} style={`--ratio:${width}/${height}`}>
+				<li id={photoAnchor(id)} data-ratio={width / height} style={`--ratio:${width}/${height}`}>
 					<a href={photoPath(photo, primaryAlbum)} aria-label={`查看照片 ${index + 1}，${alt}`} data-photo={id}>
-						<PhotoImage {photo} album={primaryAlbum} {alt} sizes="(max-width: 630px) 57vw, (max-width: 960px) 36vw, 410px" priority={index === 0} />
+						<PhotoImage {photo} album={primaryAlbum} {alt} sizes="(max-width: 630px) 57vw, (max-width: 960px) 36vw, 410px" priority={priority && index === 0} />
 					</a>
 				</li>
 			);
@@ -39,9 +40,11 @@ const { ids, catalog, album } = Astro.props;
 			if (!grid) return;
 			const items = [...grid.querySelectorAll<HTMLElement>("[data-ratio]")];
 			const ratios = items.map(item => Number(item.dataset.ratio));
+			let previousWidth = 0;
 			const layout = () => {
 				const width = grid.clientWidth;
-				if (!width) return;
+				if (!width || width === previousWidth) return;
+				previousWidth = width;
 				const gap = parseFloat(getComputedStyle(grid).columnGap);
 				const target = width < 590 ? Math.min(158, Math.max(110, width / 2.55)) : Math.min(245, Math.max(161, width / 6));
 				let start = 0;
@@ -88,6 +91,7 @@ const { ids, catalog, album } = Astro.props;
 	li {
 		flex: 0 0 var(--width, min(31%, 300px));
 		aspect-ratio: var(--ratio);
+		scroll-margin-top: 86px;
 	}
 	a {
 		display: block;

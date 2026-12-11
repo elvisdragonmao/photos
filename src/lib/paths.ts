@@ -1,7 +1,6 @@
 import { isUuid, slugify, type Album, type Person, type Photo } from "./catalog";
 
 export const siteName = "伊甸的相簿";
-export const pageSize = 48;
 
 function segment(value: string, id: string) {
 	const slug = slugify(value);
@@ -13,7 +12,8 @@ export function routeId(value: string | undefined) {
 	return isUuid(id) ? id.toLowerCase() : undefined;
 }
 
-export const albumPath = (album: Album) => `/events/${segment(album.title, album.id)}/`;
+export const albumKey = (album: Album) => album.urlKey ?? (slugify(album.title) || album.id);
+export const albumPath = (album: Album) => `/events/${encodeURIComponent(albumKey(album))}/`;
 export const personPath = (person: Person) => `/people/${segment(person.name, person.id)}/`;
 export const photoPath = (photo: Photo, album: Album) => `/photos/${segment(`${album.title}-${photo.slug}`, photo.id)}/`;
 
@@ -22,15 +22,14 @@ export const imageName = (photo: Photo, album: Album) => `${slugify(album.title)
 export const imagePath = (photo: Photo, album: Album, size: keyof Photo["media"] = "large") => `/images/${photo.id}/${sizes[size]}/${encodeURIComponent(imageName(photo, album))}.webp`;
 export const portraitPath = (person: Person) => `/portraits/${person.id}/${encodeURIComponent(slugify(person.name) || "portrait")}.webp`;
 
-export function pagePath(path: string, page: number) {
-	return page > 1 ? `${path}?page=${page}` : path;
-}
+export const photoAnchor = (id: string) => `photo-${id}`;
 
-export function pageOf<T>(items: T[], value: string | null) {
-	const total = Math.max(1, Math.ceil(items.length / pageSize));
-	const page = value === null ? 1 : Number(value);
-	const valid = Number.isSafeInteger(page) && page >= 1 && page <= total;
-	return { total, page, valid, items: valid ? items.slice((page - 1) * pageSize, page * pageSize) : [] };
+export function galleryRedirect(path: string, url: URL, photoIds: string[]) {
+	if (url.pathname === path && !url.search) return;
+	const page = Number(url.searchParams.get("page"));
+	const legacyPageSize = 48;
+	const firstPhoto = Number.isSafeInteger(page) && page > 1 ? photoIds[(page - 1) * legacyPageSize] : undefined;
+	return firstPhoto ? `${path}#${photoAnchor(firstPhoto)}` : path;
 }
 
 export function getAlbum(catalog: { albumById: Map<string, Album> }, photo: Photo) {

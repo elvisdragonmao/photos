@@ -13,6 +13,6 @@ function siteOrigin() {
 export const publicOrigin = siteOrigin();
 export const absolute = (path: string) => (publicOrigin ? new URL(path, publicOrigin).href : undefined);
 
-export function pageTitle(title?: string, page = 1) {
-	return title ? `${title}${page > 1 ? `（第 ${page} 頁）` : ""}｜${siteName}` : siteName;
+export function pageTitle(title?: string) {
+	return title ? `${title}｜${siteName}` : siteName;
 }

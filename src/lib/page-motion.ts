@@ -9,13 +9,11 @@ function route(url: URL) {
 function pair(from: URL, to: URL) {
 	const prev = route(from);
 	const next = route(to);
-	if (!prev.group && next.group === "events" && next.id) {
-		const cover = `[data-cover="${next.id}"]`;
-		return [cover, cover, "cover"];
+	if (!prev.group && next.group === "events") {
+		return [`a[data-cover][href="${CSS.escape(to.pathname)}"]`, ".event-hero[data-cover]", "cover"];
 	}
-	if (prev.group === "events" && !next.group && prev.id) {
-		const cover = `[data-cover="${prev.id}"]`;
-		return [cover, cover, "cover"];
+	if (prev.group === "events" && !next.group) {
+		return [".event-hero[data-cover]", `a[data-cover][href="${CSS.escape(from.pathname)}"]`, "cover"];
 	}
 	if (next.group === "photos" && next.id && ["events", "people"].includes(prev.group)) {
 		return [`[data-photo="${next.id}"] img`, "[data-photo-frame]", "photo"];

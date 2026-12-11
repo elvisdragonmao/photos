@@ -1,22 +1,20 @@
 ---
 import EventHero from "../../../components/EventHero.astro";
-import Pagination from "../../../components/Pagination.astro";
 import PersonLinks from "../../../components/PersonLinks.astro";
 import PhotoGrid from "../../../components/PhotoGrid.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
-import { albumPath, getAlbum, imagePath, pageOf, pagePath, routeId } from "../../../lib/paths";
+import { albumPath, galleryRedirect, getAlbum, imagePath, routeId } from "../../../lib/paths";
 import { getCatalog } from "../../../lib/server/catalog";
 import { photoDate } from "../../../lib/photo-info";
 import { absolute, pageTitle } from "../../../lib/server/site";
 
 const catalog = await getCatalog();
-const album = catalog.albumById.get(routeId(Astro.params.event) ?? "");
+const segment = Astro.params.event ?? "";
+const album = catalog.albumByUrlKey.get(segment) ?? catalog.albumById.get(routeId(segment) ?? "");
 if (!album) return Astro.rewrite("/404/");
 const path = albumPath(album);
-const result = pageOf(album.photoIds, Astro.url.searchParams.get("page"));
-if (!result.valid) return Astro.rewrite("/404/");
-const canonical = pagePath(path, result.page);
-if (Astro.url.pathname + Astro.url.search !== canonical) return Astro.redirect(canonical, 301);
+const redirect = galleryRedirect(path, Astro.url, album.photoIds);
+if (redirect) return Astro.redirect(redirect, 301);
 
 const cover = catalog.photoById.get(album.coverId)!;
 const image = imagePath(cover, getAlbum(catalog, cover));
@@ -24,7 +22,7 @@ const peopleIds = new Set(album.photoIds.flatMap(id => catalog.photoById.get(id)
 const people = catalog.people.filter(person => peopleIds.has(person.id));
 const count = `${album.photoIds.length} 張照片`;
 const days = new Map<string, string[]>();
-for (const id of result.items) {
+for (const id of album.photoIds) {
 	const date = photoDate(catalog.photoById.get(id)!);
 	const ids = days.get(date) ?? [];
 	ids.push(id);
@@ -36,9 +34,9 @@ const description = [detail, `${album.date}，${album.title}活動相簿，共 $
 ---
 
 <SiteLayout
-	title={pageTitle(album.title, result.page)}
+	title={pageTitle(album.title)}
 	{description}
-	path={canonical}
+	{path}
 	{image}
 	imageAlt={album.title}
 	schema={{ "@type": "CollectionPage", name: album.title, description, primaryImageOfPage: absolute(image), dateModified: album.modifiedAt }}
@@ -52,13 +50,12 @@ const description = [detail, `${album.date}，${album.title}活動相簿，共 $
 			<PersonLinks {people} />
 		</details>
 	)}
-	{[...days].map(([day, ids]) => (
+	{[...days].map(([day, ids], index) => (
 		<section class="date-group">
 			<h2>{dayFormat.format(new Date(day + "T00:00:00Z"))}</h2>
-			<PhotoGrid {ids} {album} {catalog} />
+			<PhotoGrid {ids} {album} {catalog} priority={index === 0} />
 		</section>
 	))}
-	<Pagination {path} page={result.page} total={result.total} />
 </SiteLayout>
 <style>
 	.date-group + .date-group {

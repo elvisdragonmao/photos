@@ -1,7 +1,7 @@
 ---
 import PhotoViewer from "../../../components/PhotoViewer.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
-import { albumPath, getAlbum, imagePath, pagePath, pageSize, photoPath, routeId } from "../../../lib/paths";
+import { albumPath, getAlbum, imagePath, photoAnchor, photoPath, routeId } from "../../../lib/paths";
 import { isLicensed, licenseUrl, photoAlt, photoDate } from "../../../lib/photo-info";
 import { getCatalog } from "../../../lib/server/catalog";
 import { absolute, pageTitle } from "../../../lib/server/site";
@@ -21,7 +21,7 @@ const number = album.photoIds.indexOf(photo.id) + 1;
 const peopleNames = people.map(person => person.name).join("、");
 const title = peopleNames ? `${album.title} · ${peopleNames} · 照片 ${number}` : `${album.title} · 照片 ${number}`;
 const description = `${alt}。拍攝日期 ${date}。`;
-const albumPage = pagePath(albumPath(album), Math.ceil(number / pageSize));
+const albumPage = `${albumPath(album)}#${photoAnchor(photo.id)}`;
 const previous = catalog.photoById.get(album.photoIds[number - 2]);
 const next = catalog.photoById.get(album.photoIds[number]);
 const linkedPath = (entry: typeof photo | undefined) => entry && photoPath(entry, getAlbum(catalog, entry));

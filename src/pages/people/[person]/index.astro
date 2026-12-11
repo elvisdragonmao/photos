@@ -1,10 +1,9 @@
 ---
 import Breadcrumbs from "../../../components/Breadcrumbs.astro";
 import PageHeading from "../../../components/PageHeading.astro";
-import Pagination from "../../../components/Pagination.astro";
 import PhotoGrid from "../../../components/PhotoGrid.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
-import { getAlbum, imagePath, pageOf, pagePath, personPath, routeId } from "../../../lib/paths";
+import { galleryRedirect, getAlbum, imagePath, personPath, routeId } from "../../../lib/paths";
 import { getCatalog } from "../../../lib/server/catalog";
 import { absolute, pageTitle } from "../../../lib/server/site";
 
@@ -12,12 +11,10 @@ const catalog = await getCatalog();
 const person = catalog.personById.get(routeId(Astro.params.person) ?? "");
 if (!person) return Astro.rewrite("/404/");
 const path = personPath(person);
-const result = pageOf(person.photoIds, Astro.url.searchParams.get("page"));
-if (!result.valid) return Astro.rewrite("/404/");
-const canonical = pagePath(path, result.page);
-if (Astro.url.pathname + Astro.url.search !== canonical) return Astro.redirect(canonical, 301);
+const redirect = galleryRedirect(path, Astro.url, person.photoIds);
+if (redirect) return Astro.redirect(redirect, 301);
 
-const cover = catalog.photoById.get(result.items[0])!;
+const cover = catalog.photoById.get(person.photoIds[0])!;
 const image = imagePath(cover, getAlbum(catalog, cover));
 const eventIds = new Set(person.photoIds.flatMap(id => catalog.photoById.get(id)!.albumIds));
 const albums = catalog.albums.filter(album => eventIds.has(album.id));
@@ -29,15 +26,14 @@ const description = `${person.name}的活動照片，包含${albums
 ---
 
 <SiteLayout
-	title={pageTitle(`${person.name}的照片`, result.page)}
+	title={pageTitle(`${person.name}的照片`)}
 	{description}
-	path={canonical}
+	{path}
 	{image}
 	imageAlt={person.name}
 	schema={{ "@type": "CollectionPage", name: `${person.name}的照片`, description, about: { "@type": "Person", name: person.name }, primaryImageOfPage: absolute(image) }}
 >
 	<Breadcrumbs items={[{ label: "人物", href: "/people/" }, { label: person.name }]} />
 	<PageHeading title={person.name} {count} />
-	<PhotoGrid ids={result.items} {catalog} />
-	<Pagination {path} page={result.page} total={result.total} />
+	<PhotoGrid ids={person.photoIds} {catalog} />
 </SiteLayout>
