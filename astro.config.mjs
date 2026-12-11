@@ -1,9 +1,10 @@
 import node from "@astrojs/node";
-import { defineConfig } from "astro/config";
+import { defineConfig, passthroughImageService } from "astro/config";
 
 export default defineConfig({
 	adapter: node({ mode: "standalone" }),
 	output: "server",
-	trailingSlash: "always",
+	trailingSlash: "ignore",
+	image: { service: passthroughImageService() },
 	devToolbar: { enabled: false }
 });

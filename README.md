@@ -19,7 +19,7 @@ pnpm build
 
 將 Git 版本展開到 `/srv/photos/releases/<commit>`，在該目錄執行 `pnpm install --frozen-lockfile` 和 `pnpm build`，再更新 `/srv/photos/current` 符號連結。資料保留在共用的 `/srv/photos/data`。
 
-首次部署時，將三個 [systemd 單元](deploy/) 安裝至 `/etc/systemd/system`，並建立 `/etc/photos.env`。同步服務的執行帳號需能讀取 Immich 預覽圖並透過 Docker 執行唯讀查詢。網站服務以獨立的 DynamicUser 執行。
+首次部署時，將 `/srv/photos/node` 連到 Node.js 22.23.4 或更新版執行檔。將三個 [systemd 單元](deploy/) 安裝至 `/etc/systemd/system`，並建立 `/etc/photos.env`。同步服務的執行帳號需能讀取 Immich 預覽圖並透過 Docker 執行唯讀查詢。網站服務以獨立的 DynamicUser 執行。
 
 ```sh
 sudo systemctl daemon-reload
