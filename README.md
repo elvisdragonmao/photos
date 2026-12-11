@@ -11,7 +11,16 @@ pnpm build
 
 ## 資料同步
 
-複製 [.env.example](.env.example) 的設定到執行環境，將 `IMMICH_LIBRARY_ID` 設成 Immich 的活動照片外部相片庫 UUID。在 Immich 主機執行 `pnpm sync`。同步器以唯讀交易查詢 Immich 3.4 的 PostgreSQL 結構，匯出相簿裡可見的照片和具名人物。應用程式從 `PHOTOS_DATA_DIR` 讀取目錄與 WebP 圖片。圖片轉檔時移除 EXIF 等原始中繼資料。
+複製 [.env.example](.env.example) 的設定到執行環境，將 `IMMICH_LIBRARY_ID` 設成 Immich 的活動照片外部相片庫 UUID。在 Immich 主機執行 `pnpm sync`。同步器以唯讀交易查詢 Immich 3.4 的 PostgreSQL 結構，匯出獲准公開的照片和具名人物。應用程式從 `PHOTOS_DATA_DIR` 讀取目錄與 WebP 圖片。圖片轉檔時移除 EXIF 等原始中繼資料。
+
+每個活動資料夾的 `.albumprops` 使用 YAML。只有明確設定布林值 `public: true`，且 Immich 相簿名稱與該檔案的 `override_name`（未設定時為資料夾名稱）相符，照片才會納入公開網站。
+
+```yaml
+override_name: "20261030 獸無限 2026"
+public: true
+```
+
+缺少檔案、缺少 `public` 或設定為 `false` 時，該資料夾的照片與人物標記就會從網站排除。同名相簿有歧義時也會排除。變更在下次成功同步後生效，可用 `sudo systemctl start photos-sync.service` 立即更新。 `IMMICH_PHOTOS_DIR` 是主機上放有 `.albumprops` 的相片庫根目錄，`IMMICH_IMPORT_PATH` 是它在 Immich 容器裡的路徑。
 
 開發環境可使用另外指定的本機目錄。正式環境用 Node 啟動 `dist/server/entry.mjs`，並在公開網域就緒時設定 `SITE_URL`。
 

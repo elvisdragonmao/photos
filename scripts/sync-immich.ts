@@ -5,8 +5,10 @@ import { basename, extname, join, resolve } from "node:path";
 import sharp, { type Sharp } from "sharp";
 import { isUuid, slugify, type Album, type Media, type Person, type Photo, type Snapshot } from "../src/lib/catalog";
 
+import { loadAlbumPublication } from "./album-publication";
+
 type ImmichAlbum = { id: string; name: string; description: string; coverId: string | null; modifiedAt: string };
-type ImmichPhoto = { id: string; filename: string; albumIds: string[]; capturedAt: string; modifiedAt: string; preview: string };
+type ImmichPhoto = { id: string; filename: string; sourcePath: string; albumIds: string[]; capturedAt: string; modifiedAt: string; preview: string };
 type Face = { id: string; name: string; photoId: string; width: number; height: number; left: number; top: number; right: number; bottom: number };
 type Export = { albums: ImmichAlbum[]; photos: ImmichPhoto[]; faces: Face[] };
 
@@ -34,6 +36,16 @@ const exported = JSON.parse(
 	)
 ) as Export;
 
+const photosDir = process.env.IMMICH_PHOTOS_DIR;
+const importPath = process.env.IMMICH_IMPORT_PATH || "/mnt/photos";
+if (!photosDir || !importPath.startsWith("/") || importPath === "/") throw new Error("Configure the host and Immich paths of the photo library.");
+
+const publicAlbums = await loadAlbumPublication(
+	exported.albums,
+	exported.photos.map(photo => photo.sourcePath),
+	photosDir,
+	importPath
+);
 await mkdir(mediaDir, { recursive: true });
 
 function signature(...values: (string | number)[]) {
@@ -65,6 +77,8 @@ const photos: Photo[] = [];
 const taipeiDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Taipei", dateStyle: "short" });
 
 for (const row of exported.photos) {
+	const albumIds = publicAlbums(row.sourcePath, row.albumIds);
+	if (!albumIds.length) continue;
 	if (!isUuid(row.id) || !/^\/data\/thumbs\/[a-z0-9/_.-]+$/i.test(row.preview) || row.preview.split("/").includes("..")) {
 		throw new Error("Unexpected Immich preview path.");
 	}
@@ -76,7 +90,7 @@ for (const row of exported.photos) {
 		const [small, medium, large] = await Promise.all([resized(480), resized(960), resized(1600)]);
 		photos.push({
 			id: row.id,
-			albumIds: row.albumIds,
+			albumIds,
 			personIds: [],
 			capturedAt: row.capturedAt,
 			modifiedAt: row.modifiedAt,

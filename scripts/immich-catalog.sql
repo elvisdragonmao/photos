@@ -6,7 +6,7 @@ WITH albums AS (
 	WHERE a."deletedAt" IS NULL
 ),
 members AS (
-	SELECT aa."albumId", x.id, x."originalFileName" AS filename, x."ownerId", x."fileCreatedAt" AS "capturedAt",
+	SELECT aa."albumId", x.id, x."originalFileName" AS filename, x."originalPath" AS "sourcePath", x."ownerId", x."fileCreatedAt" AS "capturedAt",
 		x."updatedAt" AS "modifiedAt", rendition.path AS preview
 	FROM album_asset aa
 	JOIN albums a ON a.id = aa."albumId"
@@ -24,9 +24,9 @@ members AS (
 		AND x."deletedAt" IS NULL AND NOT x."isOffline"
 ),
 photos AS (
-	SELECT id, filename, "ownerId", "capturedAt", "modifiedAt", preview, array_agg("albumId" ORDER BY "albumId") AS "albumIds"
+	SELECT id, filename, "sourcePath", "ownerId", "capturedAt", "modifiedAt", preview, array_agg("albumId" ORDER BY "albumId") AS "albumIds"
 	FROM members
-	GROUP BY id, filename, "ownerId", "capturedAt", "modifiedAt", preview
+	GROUP BY id, filename, "sourcePath", "ownerId", "capturedAt", "modifiedAt", preview
 ),
 faces AS (
 	SELECT p."personGroupId" AS id, trim(p.name) AS name, x.id AS "photoId",
@@ -39,7 +39,7 @@ faces AS (
 )
 SELECT json_build_object(
 	'albums', coalesce((SELECT json_agg(a ORDER BY a.id) FROM albums a WHERE EXISTS (SELECT 1 FROM members m WHERE m."albumId" = a.id)), '[]'),
-	'photos', coalesce((SELECT json_agg(x ORDER BY x."capturedAt", x.id) FROM (SELECT id, filename, "capturedAt", "modifiedAt", preview, "albumIds" FROM photos) x), '[]'),
+	'photos', coalesce((SELECT json_agg(x ORDER BY x."capturedAt", x.id) FROM (SELECT id, filename, "sourcePath", "capturedAt", "modifiedAt", preview, "albumIds" FROM photos) x), '[]'),
 	'faces', coalesce((SELECT json_agg(f ORDER BY f.name, f.id, f."photoId") FROM faces f), '[]')
 );
 
