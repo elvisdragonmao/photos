@@ -1,0 +1,20 @@
+---
+import { isUuid } from "../lib/catalog";
+import { publicOrigin } from "../lib/server/site";
+
+const websiteId = process.env.UMAMI_WEBSITE_ID;
+const hostname = publicOrigin && new URL(publicOrigin).hostname;
+---
+
+{hostname && isUuid(websiteId) && (
+	<script
+		is:inline
+		defer
+		src="https://umami.emtech.cc/script.js"
+		data-website-id={websiteId}
+		data-domains={hostname}
+		data-exclude-search="true"
+		data-exclude-hash="true"
+		data-do-not-track="true"
+	></script>
+)}

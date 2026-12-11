@@ -1,5 +1,6 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import Analytics from "../components/Analytics.astro";
 import SeoHead from "../components/SeoHead.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import "../styles/global.css";
@@ -15,6 +16,7 @@ const { viewer, ...seo } = Astro.props;
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="theme-color" content="#111318" />
 		<SeoHead {...seo} />
+		<Analytics />
 		<ClientRouter />
 	</head>
 	<body>
