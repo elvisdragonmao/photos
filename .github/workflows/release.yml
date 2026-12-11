@@ -48,6 +48,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           pattern: docker-*
@@ -60,4 +64,4 @@ jobs:
           cd release
           sha256sum *.tar.gz > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" *.tar.gz SHA256SUMS \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag
