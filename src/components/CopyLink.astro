@@ -1,0 +1,158 @@
+---
+import { domainToUnicode } from "node:url";
+import { publicOrigin } from "../lib/server/site";
+import Icon from "./Icon.astro";
+
+interface Props {
+	path: string;
+}
+const url = new URL(Astro.props.path, publicOrigin ?? Astro.url);
+const value = `${url.protocol}//${domainToUnicode(url.hostname)}${url.port ? ":" + url.port : ""}${decodeURIComponent(url.pathname)}`;
+---
+
+<copy-link>
+	<button type="button" class="icon-button copy" aria-label="複製連結" title="複製連結">
+		<span class="link-icon">
+			<Icon name="link" />
+		</span>
+		<span class="check-icon">
+			<Icon name="check" />
+		</span>
+	</button>
+	<span class="status" role="status"></span>
+	<dialog aria-label="複製連結">
+		<label>
+			複製連結
+			<input type="text" {value} readonly />
+		</label>
+		<form method="dialog">
+			<button type="submit">關閉</button>
+		</form>
+	</dialog>
+</copy-link>
+<script>
+	class CopyLink extends HTMLElement {
+		private reset?: number;
+
+		connectedCallback() {
+			this.querySelector(".copy")?.addEventListener("click", this.copy);
+		}
+
+		disconnectedCallback() {
+			window.clearTimeout(this.reset);
+			this.clearStatus();
+		}
+
+		private clearStatus() {
+			this.removeAttribute("data-copied");
+			const status = this.querySelector("[role=status]");
+			if (status) status.textContent = "";
+		}
+
+		private copy = async () => {
+			const input = this.querySelector("input");
+			const status = this.querySelector("[role=status]");
+			if (!input || !status) return;
+
+			try {
+				await navigator.clipboard.writeText(input.value);
+			} catch {
+				const dialog = this.querySelector("dialog");
+				if (!this.isConnected || !dialog) return;
+				dialog.showModal();
+				input.focus();
+				input.select();
+				return;
+			}
+			if (!this.isConnected) return;
+
+			status.textContent = "已複製連結";
+			this.setAttribute("data-copied", "");
+			window.clearTimeout(this.reset);
+			this.reset = window.setTimeout(() => this.clearStatus(), 2400);
+		};
+	}
+
+	customElements.define("copy-link", CopyLink);
+</script>
+<style>
+	copy-link {
+		display: block;
+		position: relative;
+		z-index: 1;
+		flex: none;
+	}
+	.copy {
+		width: var(--copy-size, 40px);
+		min-width: var(--copy-size, 40px);
+		height: var(--copy-size, 40px);
+		background: var(--copy-background, var(--surface));
+		border: var(--copy-border, 0);
+	}
+	.link-icon,
+	.check-icon {
+		line-height: 0;
+	}
+	.check-icon,
+	copy-link[data-copied] .link-icon {
+		display: none;
+	}
+	copy-link[data-copied] .check-icon {
+		display: block;
+	}
+	copy-link[data-copied] .copy {
+		color: var(--accent);
+	}
+	.status {
+		position: absolute;
+		top: calc(100% + 7px);
+		inset-inline-end: 0;
+		border: 1px solid var(--line);
+		border-radius: 9px;
+		padding: 6px 10px;
+		background: var(--surface);
+		color: var(--ink);
+		font-size: 0.78rem;
+		white-space: nowrap;
+		pointer-events: none;
+		opacity: 0;
+		transform: translateY(-3px);
+		transition:
+			opacity 200ms var(--ease-out),
+			transform 260ms var(--ease-out);
+	}
+	copy-link[data-copied] .status {
+		opacity: 1;
+		transform: none;
+	}
+	dialog {
+		width: min(24rem, calc(100% - 32px));
+		padding: 18px;
+		background: var(--surface);
+		color: var(--ink);
+		border: 1px solid var(--line);
+		border-radius: 15px;
+	}
+	dialog::backdrop {
+		background: #090a0cbf;
+	}
+	label {
+		display: grid;
+		gap: 10px;
+	}
+	input,
+	form button {
+		padding: 8px 10px;
+		background: var(--raised);
+		color: inherit;
+		border: 1px solid var(--line);
+		border-radius: 7px;
+	}
+	input {
+		width: 100%;
+	}
+	form {
+		margin-top: 14px;
+		text-align: end;
+	}
+</style>

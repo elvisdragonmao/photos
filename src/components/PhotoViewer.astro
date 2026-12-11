@@ -1,7 +1,8 @@
 ---
 import type { Album, Person, Photo } from "../lib/catalog";
-import { albumPath, imagePath } from "../lib/paths";
+import { albumPath, imagePath, photoPath } from "../lib/paths";
 import type { Catalog } from "../lib/server/catalog";
+import CopyLink from "./CopyLink.astro";
 import Icon from "./Icon.astro";
 import PhotoDetails from "./PhotoDetails.astro";
 
@@ -26,21 +27,26 @@ const { width, height } = photo.media.large;
 		<a class="icon-button" href={back} aria-label="返回活動相簿">
 			<Icon name="back" />
 		</a>
-		<a class="event" href={albumPath(album)}>
-			{album.title}
-		</a>
-		<span class="counter">
-			{number}/{album.photoIds.length}
-		</span>
-		<button type="button" class="icon-button" data-action="zoom" aria-label="切換縮放" title="切換縮放">
-			<Icon name="zoom" />
-		</button>
-		<a class="icon-button" href={image} download={`${album.title}-${number}.webp`} aria-label="下載照片" title="下載照片" data-astro-reload>
-			<Icon name="download" />
-		</a>
-		<button type="button" class="icon-button" data-action="info" aria-label="照片資訊" title="照片資訊" aria-controls="photo-details" aria-pressed="true">
-			<Icon name="info" />
-		</button>
+		<div class="context">
+			<a class="event" href={albumPath(album)}>
+				{album.title}
+			</a>
+			<span class="counter">
+				{number}/{album.photoIds.length}
+			</span>
+		</div>
+		<div class="actions">
+			<button type="button" class="icon-button" data-action="zoom" aria-label="切換縮放" title="切換縮放">
+				<Icon name="zoom" />
+			</button>
+			<CopyLink path={photoPath(photo, album)} />
+			<a class="icon-button" href={image} download={`${album.title}-${number}.webp`} aria-label="下載照片" title="下載照片" data-astro-reload>
+				<Icon name="download" />
+			</a>
+			<button type="button" class="icon-button" data-action="info" aria-label="照片資訊" title="照片資訊" aria-controls="photo-details" aria-pressed="true">
+				<Icon name="info" />
+			</button>
+		</div>
 	</div>
 	<div class="stage" tabindex="0" aria-label="照片檢視">
 		<div class="photo-surface">
@@ -98,13 +104,25 @@ const { width, height } = photo.media.large;
 		grid-area: toolbar;
 		display: flex;
 		align-items: center;
-		gap: 8px;
+		gap: var(--toolbar-gap);
 		min-width: 0;
 		padding-inline: clamp(9px, 1.5vw, 22px);
 		background: #101216;
+		--toolbar-gap: 8px;
+	}
+	.context {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		align-items: baseline;
+		gap: 3px 10px;
+	}
+	.actions {
+		display: flex;
+		align-items: center;
+		gap: var(--toolbar-gap);
 	}
 	.event {
-		flex: 1;
 		min-width: 0;
 		font-size: 0.88rem;
 		font-weight: 650;
@@ -226,10 +244,19 @@ const { width, height } = photo.media.large;
 			grid-template-rows: 55px minmax(0, 1fr) 0;
 		}
 		.toolbar {
-			gap: 6px;
+			--toolbar-gap: 6px;
 		}
 		.counter {
 			font-size: 0.7rem;
+		}
+	}
+	@media (max-width: 480px) {
+		.context {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.toolbar {
+			--toolbar-gap: 4px;
 		}
 	}
 </style>

@@ -1,6 +1,8 @@
 ---
 import type { Album, Photo } from "../lib/catalog";
+import { albumPath } from "../lib/paths";
 import { albumDescription, isLicensed } from "../lib/photo-info";
+import CopyLink from "./CopyLink.astro";
 import Icon from "./Icon.astro";
 import LicenseCredit from "./LicenseCredit.astro";
 import PhotoImage from "./PhotoImage.astro";
@@ -19,13 +21,18 @@ const description = albumDescription(album);
 	<div class="cover">
 		<PhotoImage photo={cover} album={coverAlbum} alt="" sizes="(max-width: 550px) 100vw, 93vw" priority full />
 	</div>
-	<a href="/" class="icon-button" aria-label="返回活動相簿">
-		<Icon name="back" />
-	</a>
+	<div class="cover-actions">
+		<a href="/" class="icon-button" aria-label="返回活動相簿">
+			<Icon name="back" />
+		</a>
+		<CopyLink path={albumPath(album)} />
+	</div>
 	<div class="text">
 		<h1>{album.title}</h1>
 		<p class="date">
-			<time datetime={album.date}>{album.date.replaceAll("-", ".")}</time>·{count}
+			<time datetime={album.date}>{album.date.replaceAll("-", ".")}</time>
+			{" · "}
+			{count}
 		</p>
 		{description && <p class="description">{description}</p>}
 		{isLicensed(album) && (
@@ -63,10 +70,17 @@ const description = albumDescription(album);
 		background: linear-gradient(90deg, #090c15d9 0%, #10131b76 43%, #10131b14 77%), linear-gradient(0deg, #090c15f5 0%, #0d111b7c 34%, transparent 78%);
 		pointer-events: none;
 	}
-	.icon-button {
-		justify-self: start;
-		background: #11141bd9;
-		border: 1px solid #e9ebff36;
+	.cover-actions {
+		display: flex;
+		justify-content: space-between;
+		gap: 12px;
+		--copy-size: 42px;
+		--copy-background: #11141bd9;
+		--copy-border: 1px solid #e9ebff36;
+	}
+	.cover-actions .icon-button {
+		background: var(--copy-background);
+		border: var(--copy-border);
 	}
 	.text {
 		--secondary: #e1e5f4;
@@ -87,10 +101,13 @@ const description = albumDescription(album);
 	}
 	.date,
 	.description {
-		margin: 9px 0 0;
 		color: var(--secondary);
 	}
+	.date {
+		margin: clamp(14px, 1.6vw, 20px) 0 0;
+	}
 	.description {
+		margin: 9px 0 0;
 		white-space: pre-line;
 		line-height: 1.5;
 		overflow-wrap: anywhere;
