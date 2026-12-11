@@ -43,9 +43,13 @@ document.addEventListener("astro:before-preparation", (event: TransitionBeforePr
 document.addEventListener("astro:before-swap", (event: TransitionBeforeSwapEvent) => {
 	if (!pending || pending.from !== event.from.href || pending.to !== event.to.href) return;
 	const node = event.newDocument.querySelector<HTMLElement>(pending.selector);
-	if (node) node.dataset.morph = pending.name;
-});
-
-document.addEventListener("astro:page-load", () => {
-	document.querySelector("[data-morph]")?.removeAttribute("data-morph");
+	if (!node) return;
+	const matched = pending;
+	node.dataset.morph = matched.name;
+	const cleanup = () => {
+		if (pending !== matched) return;
+		node.removeAttribute("data-morph");
+		pending = undefined;
+	};
+	void event.viewTransition.finished.then(cleanup, cleanup);
 });
