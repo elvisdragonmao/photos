@@ -29,13 +29,13 @@ photos AS (
 	GROUP BY id, filename, "sourcePath", "ownerId", "capturedAt", "modifiedAt", preview, local_time
 ),
 faces AS (
-	SELECT p."personGroupId" AS id, trim(p.name) AS name, x.id AS "photoId",
+	SELECT p."personGroupId" AS id, coalesce(trim(p.name), '') AS name, x.id AS "photoId",
 		f."imageWidth" AS width, f."imageHeight" AS height,
 		f."boundingBoxX1" AS left, f."boundingBoxY1" AS top, f."boundingBoxX2" AS right, f."boundingBoxY2" AS bottom
 	FROM photos x
 	JOIN asset_face f ON f."assetId" = x.id AND f."isVisible" AND f."deletedAt" IS NULL
 	JOIN person p ON p."ownerId" = x."ownerId" AND p."personGroupId" = f."personGroupId"
-	WHERE NOT p."isHidden" AND trim(p.name) <> ''
+	WHERE NOT p."isHidden"
 )
 SELECT json_build_object(
 	'albums', coalesce((SELECT json_agg(a ORDER BY a.id) FROM albums a WHERE EXISTS (SELECT 1 FROM members m WHERE m."albumId" = a.id)), '[]'),

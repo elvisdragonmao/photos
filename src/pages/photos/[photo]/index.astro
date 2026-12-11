@@ -18,8 +18,8 @@ const date = photoDate(photo);
 const image = imagePath(photo, album);
 const alt = photoAlt(album, people, photo);
 const number = album.photoIds.indexOf(photo.id) + 1;
-const peopleNames = people.map(person => person.name).join("、");
-const title = peopleNames ? `${album.title} · ${peopleNames} · 照片 ${number}` : `${album.title} · 照片 ${number}`;
+const peopleNames = people.map(person => person.name).filter(Boolean);
+const title = peopleNames.length ? `${album.title} · ${peopleNames.join("、")} · 照片 ${number}` : `${album.title} · 照片 ${number}`;
 const description = `${alt}。拍攝日期 ${date}。`;
 const albumPage = `${albumPath(album)}#${photoAnchor(photo.id)}`;
 const previous = catalog.photoById.get(album.photoIds[number - 2]);
@@ -45,7 +45,7 @@ const linkedPath = (entry: typeof photo | undefined) => entry && photoPath(entry
 		height: photo.media.large.height,
 		representativeOfPage: true,
 		...(isLicensed(album) && { license: licenseUrl, creator: { "@type": "Person", name: "伊甸" }, creditText: "攝影／伊甸 @EdenDragonMao" }),
-		about: people.map(person => ({ "@type": "Person", name: person.name }))
+		...(peopleNames.length && { about: peopleNames.map(name => ({ "@type": "Person", name })) })
 	}}
 >
 	<h1 class="sr-only">{title}</h1>

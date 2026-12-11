@@ -1,6 +1,7 @@
 ---
 import type { Person } from "../lib/catalog";
 import { personPath } from "../lib/paths";
+import PersonAvatar from "./PersonAvatar.astro";
 
 interface Props {
 	people: Person[];
@@ -12,7 +13,10 @@ const { people } = Astro.props;
 	<ul aria-label="照片人物">
 		{people.map(person => (
 			<li>
-				<a href={personPath(person)}>{person.name}</a>
+				<a href={personPath(person)} aria-label={person.name ? undefined : "查看此人物的照片"} class:list={{ unnamed: !person.name }}>
+					<PersonAvatar {person} size={30} />
+					{person.name && <span>{person.name}</span>}
+				</a>
 			</li>
 		))}
 	</ul>
@@ -27,11 +31,17 @@ const { people } = Astro.props;
 		list-style: none;
 	}
 	a {
-		display: block;
+		display: flex;
+		align-items: center;
+		gap: 7px;
 		text-decoration: none;
-		padding: 6px 11px;
+		padding: 3px 10px 3px 3px;
 		border: 1px solid var(--line);
+		border-radius: 999px;
 		font-size: 0.9rem;
+	}
+	.unnamed {
+		padding-inline-end: 3px;
 	}
 	a:hover {
 		color: var(--accent);

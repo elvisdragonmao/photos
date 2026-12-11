@@ -1,9 +1,11 @@
 ---
 import Breadcrumbs from "../../../components/Breadcrumbs.astro";
 import PageHeading from "../../../components/PageHeading.astro";
+import PersonAvatar from "../../../components/PersonAvatar.astro";
 import PhotoGrid from "../../../components/PhotoGrid.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import { galleryRedirect, getAlbum, imagePath, personPath, routeId } from "../../../lib/paths";
+import { photoAlt } from "../../../lib/photo-info";
 import { getCatalog } from "../../../lib/server/catalog";
 import { absolute, pageTitle } from "../../../lib/server/site";
 
@@ -15,25 +17,36 @@ const redirect = galleryRedirect(path, Astro.url, person.photoIds);
 if (redirect) return Astro.redirect(redirect, 301);
 
 const cover = catalog.photoById.get(person.photoIds[0])!;
-const image = imagePath(cover, getAlbum(catalog, cover));
+const coverAlbum = getAlbum(catalog, cover);
+const image = imagePath(cover, coverAlbum);
 const eventIds = new Set(person.photoIds.flatMap(id => catalog.photoById.get(id)!.albumIds));
 const albums = catalog.albums.filter(album => eventIds.has(album.id));
 const count = `${albums.length} 場活動 · ${person.photoIds.length} 張照片`;
-const description = `${person.name}的活動照片，包含${albums
+const title = person.name ? `${person.name}的照片` : "人物照片";
+const breadcrumbs = [{ label: "人物", href: "/people/" }, ...(person.name ? [{ label: person.name }] : [])];
+const description = `${title}，包含${albums
 	.slice(0, 4)
 	.map(album => album.title)
 	.join("、")}。共 ${count}。`.slice(0, 180);
 ---
 
 <SiteLayout
-	title={pageTitle(`${person.name}的照片`)}
+	title={pageTitle(title)}
 	{description}
 	{path}
 	{image}
-	imageAlt={person.name}
-	schema={{ "@type": "CollectionPage", name: `${person.name}的照片`, description, about: { "@type": "Person", name: person.name }, primaryImageOfPage: absolute(image) }}
+	imageAlt={person.name || photoAlt(coverAlbum, [], cover)}
+	schema={{
+		"@type": "CollectionPage",
+		name: title,
+		description,
+		...(person.name && { about: { "@type": "Person", name: person.name } }),
+		primaryImageOfPage: absolute(image)
+	}}
 >
-	<Breadcrumbs items={[{ label: "人物", href: "/people/" }, { label: person.name }]} />
-	<PageHeading title={person.name} {count} />
+	<Breadcrumbs items={breadcrumbs} />
+	<PageHeading title={person.name || title} hideTitle={!person.name} {count}>
+		<PersonAvatar slot="avatar" {person} size={72} priority />
+	</PageHeading>
 	<PhotoGrid ids={person.photoIds} {catalog} />
 </SiteLayout>

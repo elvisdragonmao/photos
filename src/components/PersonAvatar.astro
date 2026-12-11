@@ -1,0 +1,45 @@
+---
+import type { Person } from "../lib/catalog";
+import { portraitPath } from "../lib/paths";
+import Icon from "./Icon.astro";
+
+interface Props {
+	person: Person;
+	size?: number;
+	priority?: boolean;
+}
+const { person, size, priority = false } = Astro.props;
+---
+
+<span class="person-avatar" style={size && `inline-size: ${size}px`} aria-hidden="true">
+	{person.portrait ? (
+		<img src={portraitPath(person)} width={person.portrait.width} height={person.portrait.height} loading={priority ? "eager" : "lazy"} decoding="async" alt="" />
+	) : (
+		<slot>
+			<Icon name="person" />
+		</slot>
+	)}
+</span>
+<style>
+	.person-avatar {
+		display: grid;
+		place-items: center;
+		inline-size: 100%;
+		aspect-ratio: 1;
+		flex: none;
+		overflow: hidden;
+		border-radius: 50%;
+		background: var(--raised);
+		color: var(--secondary);
+	}
+	img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.person-avatar > :global(svg) {
+		width: 42%;
+		height: 42%;
+	}
+</style>

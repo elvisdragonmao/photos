@@ -1,10 +1,11 @@
 ---
 import type { Album, Person, Photo } from "../lib/catalog";
-import { albumPath, getAlbum, imagePath, personPath, portraitPath } from "../lib/paths";
+import { albumPath, getAlbum, imagePath, personPath } from "../lib/paths";
 import { isLicensed, photoDate } from "../lib/photo-info";
 import type { Catalog } from "../lib/server/catalog";
 import Icon from "./Icon.astro";
 import LicenseCredit from "./LicenseCredit.astro";
+import PersonAvatar from "./PersonAvatar.astro";
 
 interface Props {
 	photo: Photo;
@@ -49,15 +50,9 @@ const details = [
 			<h3>人物</h3>
 			<div class="people">
 				{people.map(person => (
-					<a href={personPath(person)}>
-						{person.portrait ? (
-							<img src={portraitPath(person)} width="46" height="46" alt="" />
-						) : (
-							<span class="avatar" aria-hidden="true">
-								{[...person.name][0]}
-							</span>
-						)}
-						<span>{person.name}</span>
+					<a href={personPath(person)} aria-label={person.name ? undefined : "查看此人物的照片"}>
+						<PersonAvatar {person} size={46} />
+						{person.name && <span>{person.name}</span>}
 					</a>
 				))}
 			</div>
@@ -185,7 +180,6 @@ const details = [
 		min-width: 0;
 		flex-direction: column;
 		align-items: center;
-		justify-content: center;
 		gap: 5px;
 		padding: 4px 3px;
 		border-radius: 12px;
@@ -195,18 +189,6 @@ const details = [
 		transition:
 			background-color 200ms var(--ease-out),
 			transform 260ms var(--ease-out);
-	}
-	.people img,
-	.avatar {
-		width: 46px;
-		height: 46px;
-		object-fit: cover;
-		border-radius: 50%;
-		background: var(--raised);
-	}
-	.avatar {
-		display: grid;
-		place-items: center;
 	}
 	.people a:hover {
 		background: var(--raised);

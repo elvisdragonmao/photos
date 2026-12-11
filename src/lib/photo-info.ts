@@ -7,7 +7,10 @@ export function photoDate(photo: Photo) {
 }
 
 export function photoAlt(album: Album, people: Person[], photo?: Photo) {
-	const names = people.map(person => person.name).join("、");
+	const names = people
+		.map(person => person.name)
+		.filter(Boolean)
+		.join("、");
 	return names ? `${album.title}現場，${names}` : `${album.title}${photo ? `，${photoDate(photo)}` : ""}活動照片`;
 }
 

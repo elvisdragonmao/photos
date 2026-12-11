@@ -117,7 +117,7 @@ for (const photo of photos) {
 }
 for (const face of exported.faces) {
 	const photo = photoById.get(face.photoId);
-	if (!photo || !face.name || !isUuid(face.id)) continue;
+	if (!photo || !isUuid(face.id)) continue;
 	if (!photo.personIds.includes(face.id)) photo.personIds.push(face.id);
 	const faces = facesByPerson.get(face.id) ?? [];
 	faces.push(face);
@@ -177,7 +177,7 @@ for (const [id, faces] of facesByPerson) {
 		portrait: await portrait(strongest)
 	});
 }
-people.sort((a, b) => a.name.localeCompare(b.name, "zh-Hant") || a.id.localeCompare(b.id));
+people.sort((a, b) => Number(!a.name) - Number(!b.name) || a.name.localeCompare(b.name, "zh-Hant") || a.id.localeCompare(b.id));
 
 const snapshot: Snapshot = { albums, photos, people };
 const path = join(dataDir, "catalog.json");

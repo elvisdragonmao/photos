@@ -1,16 +1,20 @@
 ---
 interface Props {
 	title: string;
+	hideTitle?: boolean;
 	count?: string;
 	date?: string;
 }
-const { title, count, date } = Astro.props;
+const { title, hideTitle = false, count, date } = Astro.props;
 ---
 
 <header class="page-heading">
 	{date && <time datetime={date}>{date.replaceAll("-", ".")}</time>}
 	<div class="row">
-		<h1>{title}</h1>
+		<div class="title">
+			<slot name="avatar" />
+			<h1 class:list={{ "sr-only": hideTitle }}>{title}</h1>
+		</div>
 		{count && <span class="count">{count}</span>}
 	</div>
 	<slot />
@@ -27,6 +31,12 @@ const { title, count, date } = Astro.props;
 		align-items: baseline;
 		gap: 10px 28px;
 		justify-content: space-between;
+	}
+	.title {
+		display: flex;
+		align-items: center;
+		gap: clamp(12px, 2.5vw, 24px);
+		min-width: 0;
 	}
 	h1 {
 		font-size: clamp(2.55rem, 7vw, 6.2rem);

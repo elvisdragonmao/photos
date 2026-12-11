@@ -16,10 +16,19 @@ const featured = people.find(person => person.portrait);
 	description="依人物瀏覽活動相片，查看每位出現在各場活動的照片。"
 	path="/people/"
 	image={featured && portraitPath(featured)}
-	imageAlt={featured?.name}
-	schema={{ "@type": "CollectionPage", name: "人物", hasPart: people.map(person => ({ "@type": "WebPage", name: person.name, url: absolute(personPath(person)) })) }}
+	imageAlt={featured?.name || "人物頭像"}
+	schema={{ "@type": "CollectionPage", name: "人物", hasPart: people.map(person => ({ "@type": "WebPage", name: person.name || undefined, url: absolute(personPath(person)) })) }}
 	indexable={people.length > 0}
 >
-	<PageHeading title="人物" count={`${people.length} 位`} />
+	<PageHeading title="人物" count={`${people.length} 位`}>
+		<p class="recognition-note">找不到自己的頭像？可能是系統沒有辨識出來，或是你出現在少於三張照片裡。</p>
+	</PageHeading>
 	{people.length ? <PersonGrid {catalog} {people} /> : <p>目前沒有人物標記。</p>}
 </SiteLayout>
+<style>
+	.recognition-note {
+		margin: 12px 0 0;
+		font-size: 0.87rem;
+		color: var(--secondary);
+	}
+</style>
