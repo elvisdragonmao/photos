@@ -9,7 +9,7 @@
 ```sh
 pnpm install --frozen-lockfile
 cp .env.example .env
-node --env-file=.env --run dev
+node --env-file=.env node_modules/astro/bin/astro.mjs dev
 ```
 
 未同步照片時也可預覽網站。上線前可執行 `pnpm test` 和 `pnpm build`。
@@ -43,7 +43,7 @@ PHOTO_PHOTOGRAPHER="攝影者姓名"
 將 `IMMICH_LIBRARY_ID` 設成活動照片的 Immich 外部相片庫 UUID，並填好資料庫容器、預覽圖和照片目錄。`IMMICH_PHOTOS_DIR` 為主機上包含各活動資料夾的相片庫目錄，`IMMICH_IMPORT_PATH` 是同一個目錄在 Immich 容器中的路徑。在 Immich 主機執行同步。
 
 ```sh
-node --env-file=.env --run sync
+node --env-file=.env --import tsx scripts/sync-immich.ts
 ```
 
 同步器以唯讀交易查詢 Immich 3.4 的 PostgreSQL 結構，從獲准公開的相簿匯出照片和可見的具名、未命名人物。網站從 `PHOTOS_DATA_DIR` 讀取目錄和 WebP 圖片。照片轉檔時會移除原始 EXIF 等檔案中繼資料。
