@@ -1,12 +1,13 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
-import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { constants, readFileSync } from "node:fs";
+import { mkdir, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, extname, join, resolve } from "node:path";
 import sharp, { type Sharp } from "sharp";
-import { isUuid, slugify, type Album, type Media, type Person, type Photo, type PhotoMetadata, type Snapshot } from "../src/lib/catalog";
+import { isUuid, slugify, type Album, type Media, type Person, type Photo, type PhotoDownload, type PhotoMetadata, type Snapshot } from "../src/lib/catalog";
 
 import { loadAlbumPublication } from "./album-publication";
+import { jpegDownload } from "./jpeg-download";
 
 type ImmichAlbum = { id: string; name: string; description: string; coverId: string | null; modifiedAt: string };
 type ImmichPhoto = { id: string; filename: string; sourcePath: string; albumIds: string[]; capturedAt: string; modifiedAt: string; preview: string; metadata: PhotoMetadata };
@@ -16,6 +17,8 @@ type Export = { albums: ImmichAlbum[]; photos: ImmichPhoto[]; faces: Face[] };
 const thumbsDir = resolve(process.env.IMMICH_THUMBS_DIR || "/srv/immich-upload/thumbs");
 const dataDir = resolve(process.env.PHOTOS_DATA_DIR || ".cache/photos");
 const mediaDir = join(dataDir, "media");
+const downloadsDir = join(dataDir, "downloads");
+const temporarySuffix = `.${randomUUID()}.tmp`;
 async function exportCatalog() {
 	const libraryId = process.env.IMMICH_LIBRARY_ID;
 	if (!isUuid(libraryId)) throw new Error("IMMICH_LIBRARY_ID must be set to the source library UUID.");
@@ -41,6 +44,8 @@ const exported = JSON.parse(await exportCatalog()) as Export;
 const photosDir = process.env.IMMICH_PHOTOS_DIR;
 const importPath = process.env.IMMICH_IMPORT_PATH || "/mnt/photos";
 if (!photosDir || !importPath.startsWith("/") || importPath === "/") throw new Error("Configure the host and Immich paths of the photo library.");
+const photosRoot = await realpath(photosDir);
+const importPrefix = importPath.replace(/\/+$/, "") + "/";
 
 const publicAlbums = await loadAlbumPublication(
 	exported.albums,
@@ -48,7 +53,7 @@ const publicAlbums = await loadAlbumPublication(
 	photosDir,
 	importPath
 );
-await mkdir(mediaDir, { recursive: true });
+await Promise.all([mkdir(mediaDir, { recursive: true }), mkdir(downloadsDir, { recursive: true })]);
 
 function signature(...values: (string | number)[]) {
 	return createHash("sha256")
@@ -64,13 +69,52 @@ async function createMedia(key: string, image: () => Sharp): Promise<Media> {
 		.catch(() => undefined);
 	if (existing?.width && existing.height) return { key, width: existing.width, height: existing.height };
 
-	const temporary = path + `.${process.pid}.tmp`;
+	const temporary = path + temporarySuffix;
 	try {
 		const { width, height } = await image().webp({ quality: 84 }).toFile(temporary);
 		await rename(temporary, path);
 		return { key, width, height };
 	} finally {
 		await rm(temporary, { force: true });
+	}
+}
+
+async function createDownload(row: ImmichPhoto): Promise<PhotoDownload | undefined> {
+	const filename = basename(row.filename).replace(/[\\\p{Cc}]/gu, "_");
+	if (!/\.jpe?g$/i.test(filename)) return;
+	const path = join(photosRoot, row.sourcePath.slice(importPrefix.length));
+	try {
+		if ((await realpath(path)) !== path) return;
+		const source = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+		try {
+			const file = await source.stat();
+			if (!file.isFile()) return;
+			const key = signature("jpeg-download", row.id, file.size, file.mtimeMs, file.ctimeMs, file.ino);
+			const destination = join(downloadsDir, key + ".jpg");
+			if (!(await stat(destination).catch(() => undefined))?.isFile()) {
+				const data = await source.readFile();
+				const current = await source.stat();
+				if (current.size !== file.size || current.mtimeMs !== file.mtimeMs || current.ctimeMs !== file.ctimeMs) return;
+				const metadata = await sharp(data)
+					.metadata()
+					.catch(() => undefined);
+				const jpeg = metadata?.format === "jpeg" && jpegDownload(data, metadata.orientation);
+				if (!jpeg) return;
+				const temporary = destination + temporarySuffix;
+				try {
+					await writeFile(temporary, jpeg);
+					await rename(temporary, destination);
+				} finally {
+					await rm(temporary, { force: true });
+				}
+			}
+			return { key, filename };
+		} finally {
+			await source.close();
+		}
+	} catch (error) {
+		if (!["ENOENT", "EACCES", "ENOTDIR", "ELOOP"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
+		console.warn(`Immich original unavailable for ${row.id}`);
 	}
 }
 
@@ -89,7 +133,7 @@ for (const row of exported.photos) {
 		const file = await stat(path);
 		const revision = signature(row.id, row.preview, file.size, file.mtimeMs, file.ino);
 		const resized = (size: number) => createMedia(signature(revision, size), () => sharp(path).autoOrient().resize(size, size, { fit: "inside", withoutEnlargement: true }));
-		const [small, medium, large] = await Promise.all([resized(480), resized(960), resized(1600)]);
+		const [small, medium, large, download] = await Promise.all([resized(480), resized(960), resized(1600), createDownload(row)]);
 		photos.push({
 			id: row.id,
 			albumIds,
@@ -97,6 +141,7 @@ for (const row of exported.photos) {
 			capturedAt: row.capturedAt,
 			modifiedAt: row.modifiedAt,
 			metadata: row.metadata,
+			download,
 			slug: slugify(basename(row.filename, extname(row.filename))) || "photo",
 			media: { small, medium, large }
 		});
@@ -183,14 +228,20 @@ people.sort((a, b) => Number(!a.name) - Number(!b.name) || a.name.localeCompare(
 
 const snapshot: Snapshot = { albums, photos, people };
 const path = join(dataDir, "catalog.json");
-await writeFile(path + `.${process.pid}.tmp`, JSON.stringify(snapshot));
-await rename(path + `.${process.pid}.tmp`, path);
+await writeFile(path + temporarySuffix, JSON.stringify(snapshot));
+await rename(path + temporarySuffix, path);
 
-const usedMedia = new Set([...photos.flatMap(photo => Object.values(photo.media)), ...people.flatMap(person => person.portrait ?? [])].map(media => media.key + ".webp"));
-for (const entry of await readdir(mediaDir)) {
-	if (!/^[a-f0-9]{24}\.webp$/.test(entry) || usedMedia.has(entry)) continue;
-	const path = join(mediaDir, entry);
-	if (Date.now() - (await stat(path)).mtimeMs > 86_400_000) await rm(path, { force: true });
+async function pruneCache(directory: string, usedFiles: Set<string>, pattern: RegExp) {
+	for (const entry of await readdir(directory)) {
+		if (!pattern.test(entry) || usedFiles.has(entry)) continue;
+		const path = join(directory, entry);
+		const file = await stat(path).catch(() => undefined);
+		if (file && Date.now() - file.mtimeMs > 86_400_000) await rm(path, { force: true });
+	}
 }
 
-console.log(`Published ${albums.length} albums, ${photos.length} photos and ${people.length} people.`);
+const usedMedia = new Set([...photos.flatMap(photo => Object.values(photo.media)), ...people.flatMap(person => person.portrait ?? [])].map(media => media.key + ".webp"));
+const downloads = new Set(photos.flatMap(photo => (photo.download ? [photo.download.key + ".jpg"] : [])));
+await Promise.all([pruneCache(mediaDir, usedMedia, /^[a-f0-9]{24}\.webp$/), pruneCache(downloadsDir, downloads, /^[a-f0-9]{24}\.jpg$/)]);
+
+console.log(`Published ${albums.length} albums, ${photos.length} photos, ${people.length} people and ${downloads.size} JPG downloads.`);

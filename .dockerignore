@@ -12,4 +12,5 @@
 !scripts/
 !scripts/album-publication.ts
 !scripts/immich-catalog.sql
+!scripts/jpeg-download.ts
 !scripts/sync-immich.ts

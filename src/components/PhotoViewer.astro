@@ -12,7 +12,6 @@ interface Props {
 	people: Person[];
 	catalog: Catalog;
 	alt: string;
-	number: number;
 	gallery: {
 		href: string;
 		title: string;
@@ -23,10 +22,11 @@ interface Props {
 		next?: string;
 	};
 }
-const { photo, album, people, catalog, alt, number, gallery } = Astro.props;
+const { photo, album, people, catalog, alt, gallery } = Astro.props;
 const { previous, next } = gallery;
 const back = `${gallery.href}#${photoAnchor(photo.id)}`;
 const image = imagePath(photo, album);
+const previewDownload = photo.metadata?.filename && !/\.jpe?g$/i.test(photo.metadata.filename);
 const { width, height } = photo.media.large;
 ---
 
@@ -48,9 +48,16 @@ const { width, height } = photo.media.large;
 				<Icon name="zoom" />
 			</button>
 			<CopyLink path={photoPath(photo, album)} />
-			<a class="icon-button" href={image} download={`${album.title}-${number}.webp`} aria-label="下載照片" title="下載照片" data-astro-reload>
-				<Icon name="download" />
-			</a>
+			{photo.download && (
+				<a class="icon-button" href={`/downloads/${photo.id}/`} download aria-label="下載照片" title="下載原尺寸 JPG" data-astro-reload>
+					<Icon name="download" />
+				</a>
+			)}
+			{!photo.download && previewDownload && (
+				<a class="icon-button" href={image} download={`${photo.slug}.webp`} aria-label="下載 WebP 預覽" title="下載 WebP 預覽" data-astro-reload>
+					<Icon name="download" />
+				</a>
+			)}
 			<button type="button" class="icon-button" data-action="info" aria-label="照片資訊" title="照片資訊" aria-controls="photo-details" aria-pressed="true">
 				<Icon name="info" />
 			</button>

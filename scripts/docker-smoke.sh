@@ -30,9 +30,13 @@ IMMICH_LIBRARY_ID=00000000-0000-4000-8000-000000000001
 SITE_NAME=Docker Smoke Test
 ENV
 
-docker run --rm -i --user "$(id -u):$(id -g)" -v "$directory/thumbs:/thumbs" "$image" node --input-type=module > "$directory/export.json" <<'JS'
+docker run --rm -i --user "$(id -u):$(id -g)" -v "$directory/thumbs:/thumbs" -v "$directory/photos:/photos" "$image" node --input-type=module > "$directory/export.json" <<'JS'
+import { writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
-await sharp({ create: { width: 64, height: 48, channels: 3, background: '#67a' } }).webp().toFile('/thumbs/preview.webp');
+const picture = sharp({ create: { width: 64, height: 48, channels: 3, background: '#67a' } });
+await picture.clone().webp().toFile('/thumbs/preview.webp');
+const original = await picture.jpeg().toBuffer();
+await Promise.all(['Public', 'Private', 'Second'].map(name => writeFile('/photos/' + name + '/sample.jpg', original)));
 const uuid = suffix => '00000000-0000-4000-8000-00000000000' + suffix;
 const rows = [['Public', 2, 4], ['Private', 3, 5], ['Second', 6, 7], ['Public', 2, 8]].map(([name, albumSuffix, photoSuffix]) => {
 	const id = uuid(albumSuffix);
@@ -41,7 +45,7 @@ const rows = [['Public', 2, 4], ['Private', 3, 5], ['Second', 6, 7], ['Public', 
 	return {
 		album: { id, name, description: '', coverId: photoId, modifiedAt: date },
 		photo: {
-			id: photoId, filename: 'sample.webp', sourcePath: '/mnt/photos/' + name + '/sample.webp',
+			id: photoId, filename: 'sample.jpg', sourcePath: '/mnt/photos/' + name + '/sample.jpg',
 			albumIds: [id], capturedAt: date, modifiedAt: date, preview: '/data/thumbs/preview.webp', metadata: {}
 		}
 	};
@@ -72,3 +76,8 @@ curl -fsS "$origin$second_photo?person=$person" -o "$directory/viewer.html"
 grep -Fq "data-next=\"$public_photo?person=$person\"" "$directory/viewer.html"
 curl -fsS "$origin$public_photo" -o "$directory/album-viewer.html"
 grep -Fq 'data-next="/photos/public-sample-00000000-0000-4000-8000-000000000008/"' "$directory/album-viewer.html"
+curl -fsS "$origin/downloads/00000000-0000-4000-8000-000000000004/" -D "$directory/download.headers" -o "$directory/download.jpg"
+grep -iq '^content-type: image/jpeg' "$directory/download.headers"
+grep -iq 'filename="sample.jpg"' "$directory/download.headers"
+cmp "$directory/photos/Public/sample.jpg" "$directory/download.jpg"
+test "$(curl -sS -o /dev/null -w '%{http_code}' "$origin/downloads/00000000-0000-4000-8000-000000000005/")" = 404

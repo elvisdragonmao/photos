@@ -4,6 +4,11 @@ export type Media = {
 	height: number;
 };
 
+export type PhotoDownload = {
+	key: string;
+	filename: string;
+};
+
 export type Album = {
 	id: string;
 	urlKey?: string;
@@ -38,6 +43,7 @@ export type Photo = {
 	modifiedAt: string;
 	slug: string;
 	metadata?: PhotoMetadata;
+	download?: PhotoDownload;
 	media: { small: Media; medium: Media; large: Media };
 };
 

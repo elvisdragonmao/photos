@@ -46,7 +46,7 @@ PHOTO_PHOTOGRAPHER="攝影者姓名"
 node --env-file=.env --import tsx scripts/sync-immich.ts
 ```
 
-同步器以唯讀交易查詢 Immich 3.4 的 PostgreSQL 結構，從獲准公開的相簿匯出照片和可見的具名、未命名人物。網站從 `PHOTOS_DATA_DIR` 讀取目錄和 WebP 圖片。照片轉檔時會移除原始 EXIF 等檔案中繼資料。
+同步器以唯讀交易查詢 Immich 3.4 的 PostgreSQL 結構，從獲准公開的相簿匯出照片和可見的具名、未命名人物。網站從 `PHOTOS_DATA_DIR` 讀取目錄、WebP 預覽與原尺寸 JPG。JPG 下載保留原始 JPEG 影像資料、色彩描述和方向，移除定位等中繼資料。更新至支援 JPG 下載的版本後，執行一次同步就會產生下載檔。
 
 每個活動資料夾有一個 YAML 格式的 `.albumprops`。只有明確設定布林值 `public: true`，且 Immich 相簿名稱與 `override_name` 相符，照片才會納入公開網站。若省略 `override_name`，比對資料夾名稱。
 
@@ -64,7 +64,7 @@ public: true
 從 GitHub Releases 下載同一版本的原始碼與 Docker 映像。Intel 或 AMD 主機選 `linux-amd64`，ARM 主機選 `linux-arm64`。可用一同發布的 `SHA256SUMS` 檢查下載檔案。解開原始碼後，將映像載入 Docker 並準備設定檔。
 
 ```sh
-docker load -i /path/to/photos-v1.0.1-linux-amd64.tar.gz
+docker load -i /path/to/photos-v1.0.2-linux-amd64.tar.gz
 cp .env.example .env
 ```
 
@@ -81,7 +81,7 @@ docker compose up -d photos
 bash deploy/docker-sync.sh immich_postgres YOUR_LIBRARY_UUID
 ```
 
-若網站與 Immich 部署在不同主機，可把同步產生的 `PHOTOS_DATA_DIR` 傳到網站主機，並維持其目錄結構。也可從原始碼建置映像，以 `docker build -t photos:1.0.1 .` 取代下載步驟。
+若網站與 Immich 部署在不同主機，可把同步產生的 `PHOTOS_DATA_DIR` 傳到網站主機，並維持其目錄結構。也可從原始碼建置映像，以 `docker build -t photos:1.0.2 .` 取代下載步驟。
 
 ### Node.js 與 systemd
 
