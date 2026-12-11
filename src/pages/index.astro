@@ -1,0 +1,22 @@
+---
+import { getCatalog } from "../lib/server/catalog";
+
+const { albums } = await getCatalog();
+---
+
+<!doctype html>
+<html lang="zh-Hant">
+	<head>
+		<meta charset="utf-8" />
+		<title>活動相簿</title>
+		<meta name="robots" content="noindex" />
+	</head>
+	<body>
+		<h1>活動相簿</h1>
+		<ul>
+			{albums.map(album => (
+				<li>{album.title}</li>
+			))}
+		</ul>
+	</body>
+</html>

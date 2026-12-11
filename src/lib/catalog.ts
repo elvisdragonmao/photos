@@ -1,0 +1,48 @@
+export type Media = {
+	key: string;
+	width: number;
+	height: number;
+};
+
+export type Album = {
+	id: string;
+	title: string;
+	description: string;
+	date: string;
+	modifiedAt: string;
+	coverId: string;
+	photoIds: string[];
+};
+
+export type Photo = {
+	id: string;
+	albumIds: string[];
+	personIds: string[];
+	capturedAt: string;
+	modifiedAt: string;
+	slug: string;
+	media: { small: Media; medium: Media; large: Media };
+};
+
+export type Person = {
+	id: string;
+	name: string;
+	photoIds: string[];
+	portrait?: Media;
+};
+
+export type Snapshot = { albums: Album[]; photos: Photo[]; people: Person[] };
+
+export function slugify(value: string) {
+	return value
+		.normalize("NFKC")
+		.toLowerCase()
+		.replace(/[^\p{Letter}\p{Number}]+/gu, "-")
+		.replace(/^-+|-+$/g, "")
+		.slice(0, 60)
+		.replace(/-+$/g, "");
+}
+
+export function isUuid(value: string | undefined): value is string {
+	return !!value && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
+}
