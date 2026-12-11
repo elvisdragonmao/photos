@@ -1,7 +1,5 @@
 import { isUuid, slugify, type Album, type Person, type Photo } from "./catalog";
 
-export const siteName = "伊甸的相簿";
-
 function segment(value: string, id: string) {
 	const slug = slugify(value);
 	return encodeURIComponent(slug ? `${slug}-${id}` : id);

@@ -1,11 +1,13 @@
 ---
 import type { Album, Person, Photo } from "../lib/catalog";
 import { albumPath, getAlbum, imagePath, personPath } from "../lib/paths";
-import { isLicensed, photoDate } from "../lib/photo-info";
+import { photoDate } from "../lib/photo-info";
 import type { Catalog } from "../lib/server/catalog";
+import { photoLicense } from "../lib/server/photo-license";
 import Icon from "./Icon.astro";
 import LicenseCredit from "./LicenseCredit.astro";
 import PersonAvatar from "./PersonAvatar.astro";
+import SiteFooter from "./SiteFooter.astro";
 
 interface Props {
 	photo: Photo;
@@ -14,6 +16,7 @@ interface Props {
 	catalog: Catalog;
 }
 const { photo, album, people, catalog } = Astro.props;
+const license = photoLicense(album);
 const info = photo.metadata;
 const calendar = new Intl.DateTimeFormat("zh-TW", {
 	year: "numeric",
@@ -92,11 +95,14 @@ const details = [
 			})}
 		</div>
 	</section>
-	{isLicensed(album) && (
+	{license && (
 		<div class="license">
-			<LicenseCredit />
+			<LicenseCredit {license} />
 		</div>
 	)}
+	<div class="footer">
+		<SiteFooter compact />
+	</div>
 </aside>
 <style>
 	.photo-details {
@@ -137,6 +143,9 @@ const details = [
 	}
 	.license {
 		border-bottom: 0;
+	}
+	.footer {
+		padding-inline: 18px;
 	}
 	ul {
 		display: grid;
@@ -234,6 +243,10 @@ const details = [
 		}
 		section {
 			order: 2;
+		}
+		.footer {
+			order: 3;
+			padding-inline: 15px;
 		}
 		.license {
 			order: 1;

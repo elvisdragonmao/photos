@@ -1,0 +1,43 @@
+---
+import { siteCreator, siteSource } from "../lib/server/site";
+
+interface Props {
+	compact?: boolean;
+}
+const { compact = false } = Astro.props;
+---
+
+{(siteCreator || siteSource) && (
+	<footer class:list={["site-footer", { compact }]}>
+		<div class:list={["content", { wrap: !compact }]}>
+			{siteCreator && <span>{siteCreator}製作</span>}
+			{siteSource && <a href={siteSource}>開放原始碼</a>}
+		</div>
+	</footer>
+)}
+<style>
+	.site-footer {
+		border-top: 1px solid var(--line);
+		font-size: 0.85rem;
+		color: var(--secondary);
+	}
+	.content {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 6px 16px;
+		padding-block: 18px;
+		overflow-wrap: anywhere;
+	}
+	.compact .content {
+		padding-block: 12px 16px;
+	}
+	a {
+		margin-inline-start: auto;
+		text-underline-offset: 0.25em;
+	}
+	a:hover {
+		color: var(--accent);
+	}
+</style>

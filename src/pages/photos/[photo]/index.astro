@@ -2,14 +2,16 @@
 import PhotoViewer from "../../../components/PhotoViewer.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import { albumPath, getAlbum, imagePath, photoAnchor, photoPath, routeId } from "../../../lib/paths";
-import { isLicensed, licenseUrl, photoAlt, photoDate } from "../../../lib/photo-info";
+import { photoAlt, photoDate } from "../../../lib/photo-info";
 import { getCatalog } from "../../../lib/server/catalog";
+import { photoLicense } from "../../../lib/server/photo-license";
 import { absolute, pageTitle } from "../../../lib/server/site";
 
 const catalog = await getCatalog();
 const photo = catalog.photoById.get(routeId(Astro.params.photo) ?? "");
 if (!photo) return Astro.rewrite("/404/");
 const album = getAlbum(catalog, photo);
+const license = photoLicense(album);
 const path = photoPath(photo, album);
 if (Astro.url.pathname !== path) return Astro.redirect(path, 301);
 
@@ -44,7 +46,11 @@ const linkedPath = (entry: typeof photo | undefined) => entry && photoPath(entry
 		width: photo.media.large.width,
 		height: photo.media.large.height,
 		representativeOfPage: true,
-		...(isLicensed(album) && { license: licenseUrl, creator: { "@type": "Person", name: "伊甸" }, creditText: "攝影／伊甸 @EdenDragonMao" }),
+		...(license && {
+			license: license.url,
+			creator: license.photographer ? { "@type": "Person", name: license.photographer } : undefined,
+			creditText: license.creditText
+		}),
 		...(peopleNames.length && { about: peopleNames.map(name => ({ "@type": "Person", name })) })
 	}}
 >

@@ -5,6 +5,7 @@ import PhotoGrid from "../../../components/PhotoGrid.astro";
 import SiteLayout from "../../../layouts/SiteLayout.astro";
 import { albumPath, galleryRedirect, getAlbum, imagePath, routeId } from "../../../lib/paths";
 import { getCatalog } from "../../../lib/server/catalog";
+import { albumDescription } from "../../../lib/server/photo-license";
 import { photoDate } from "../../../lib/photo-info";
 import { absolute, pageTitle } from "../../../lib/server/site";
 
@@ -29,7 +30,7 @@ for (const id of album.photoIds) {
 	days.set(date, ids);
 }
 const dayFormat = new Intl.DateTimeFormat("zh-TW", { month: "long", day: "numeric", weekday: "short", timeZone: "UTC" });
-const detail = album.description.split("\n").find(line => line.trim());
+const detail = albumDescription(album).split("\n")[0];
 const description = [detail, `${album.date}，${album.title}活動相簿，共 ${count}。`].filter(Boolean).join(" ").slice(0, 180);
 ---
 

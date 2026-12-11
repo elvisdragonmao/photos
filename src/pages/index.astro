@@ -2,9 +2,9 @@
 import AlbumGrid from "../components/AlbumGrid.astro";
 import PageHeading from "../components/PageHeading.astro";
 import SiteLayout from "../layouts/SiteLayout.astro";
-import { imagePath, siteName } from "../lib/paths";
+import { imagePath } from "../lib/paths";
 import { getCatalog } from "../lib/server/catalog";
-import { absolute, pageTitle } from "../lib/server/site";
+import { absolute, pageTitle, siteName } from "../lib/server/site";
 
 const catalog = await getCatalog();
 const { albums, photos } = catalog;

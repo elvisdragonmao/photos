@@ -1,15 +1,22 @@
 ---
+import { siteBrand } from "../lib/server/site";
 import SearchField from "./SearchField.astro";
 
 const current = Astro.url.pathname;
+const brand = siteBrand.split("/");
 const albums = current === "/" || current.startsWith("/events/") || current.startsWith("/photos/");
 const people = current.startsWith("/people/");
 ---
 
 <header class="site-header">
 	<div class="wrap bar">
-		<a class="mark" href="/" aria-label="EDEN/PHOTOS">
-			EDEN<span>/</span>PHOTOS
+		<a class="mark" href="/" aria-label={siteBrand}>
+			{brand.map((part, index) => (
+				<>
+					{index > 0 && <span>/</span>}
+					{part}
+				</>
+			))}
 		</a>
 		<nav aria-label="主選單">
 			<a href="/" aria-current={albums ? "true" : undefined}>
@@ -47,6 +54,9 @@ const people = current.startsWith("/people/");
 	}
 	.mark {
 		justify-self: start;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
 		white-space: nowrap;
 		font-size: 1.12rem;
 		font-weight: 800;

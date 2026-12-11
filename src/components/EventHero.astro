@@ -1,7 +1,7 @@
 ---
 import type { Album, Photo } from "../lib/catalog";
 import { albumPath } from "../lib/paths";
-import { albumDescription, isLicensed } from "../lib/photo-info";
+import { albumDescription, photoLicense } from "../lib/server/photo-license";
 import CopyLink from "./CopyLink.astro";
 import Icon from "./Icon.astro";
 import LicenseCredit from "./LicenseCredit.astro";
@@ -15,6 +15,7 @@ interface Props {
 }
 const { album, cover, coverAlbum, count } = Astro.props;
 const description = albumDescription(album);
+const license = photoLicense(album);
 ---
 
 <header class="event-hero" data-cover={album.id}>
@@ -35,9 +36,9 @@ const description = albumDescription(album);
 			{count}
 		</p>
 		{description && <p class="description">{description}</p>}
-		{isLicensed(album) && (
+		{license && (
 			<div class="license">
-				<LicenseCredit />
+				<LicenseCredit {license} />
 			</div>
 		)}
 	</div>

@@ -2,6 +2,7 @@
 import { ClientRouter } from "astro:transitions";
 import Analytics from "../components/Analytics.astro";
 import SeoHead from "../components/SeoHead.astro";
+import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import "../styles/global.css";
 
@@ -27,13 +28,20 @@ const { viewer, ...seo } = Astro.props;
 		<main id="main" class:list={[viewer ? "viewer-layout" : "wrap"]}>
 			<slot />
 		</main>
+		{!viewer && <SiteFooter />}
 	</body>
 </html>
 <script>
 	import "../lib/page-motion";
 </script>
 <style>
+	body {
+		min-height: 100dvh;
+		display: flex;
+		flex-direction: column;
+	}
 	main {
+		flex: 1;
 		padding-bottom: clamp(52px, 10vw, 110px);
 	}
 	.viewer-layout {
